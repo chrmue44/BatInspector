@@ -2142,20 +2142,11 @@
   <data name="frmExpWAVShowAxes" xml:space="preserve">
     <value>f/t-Achsen im Sonogramm anzeigen</value>
   </data>
-  <data name="MainContextCompressPrj" xml:space="preserve">
-    <value>Komprimiere Projekt</value>
-  </data>
   <data name="MainContextRestoreDel" xml:space="preserve">
     <value>Gelöschte Dateien wieder herstellen</value>
   </data>
   <data name="MainContextRestoreOrig" xml:space="preserve">
     <value>Veränderte Aufnahmen wieder herstellen</value>
-  </data>
-  <data name="MainContextCleanupPrj" xml:space="preserve">
-    <value>Projekt aufräumen</value>
-  </data>
-  <data name="MainContextUncompressPrj" xml:space="preserve">
-    <value>Dekomprimiere Projekt</value>
   </data>
   <data name="MainContextCompressUnder" xml:space="preserve">
     <value>Komprimiere Projekte in Unterverzeichnissen</value>
@@ -2174,5 +2165,14 @@
   </data>
   <data name="MainContextBackupUnder" xml:space="preserve">
     <value>Datensicherung von Projekten in Unterverzeichnissen</value>
+  </data>
+  <data name="frmBackupError1" xml:space="preserve">
+    <value>Quell- und Zielpfad müssen unterschiedlich sein!</value>
+  </data>
+  <data name="frmBackupError2" xml:space="preserve">
+    <value>Noralerweise haben Quell- und Zielverzeichnis den gleichen Namen:</value>
+  </data>
+  <data name="frmBackupError3" xml:space="preserve">
+    <value>Wollen Sie wirklich fortfahren?</value>
   </data>
 </root>

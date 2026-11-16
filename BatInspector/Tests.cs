@@ -1380,7 +1380,8 @@ namespace BatInspector
 
     void testCryptKey()
     {
-      string configFile = "f:/prj/BatInspector/api_keys.txt";
+      ExportPlatforms.getiNaturalistApiKeys(out string clientId, out string clientSecret);
+      string configFile = AppParams.INATURALIST_API_KEYS;
       ExportPlatforms.genKeyFile(configFile);
       string? key = ExportPlatforms.getKey();
       string test1 = "ABCD123";

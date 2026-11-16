@@ -206,6 +206,7 @@ namespace BatInspector
     public const string BATSPECIES_REGIONS = "BatSpeciesRegions.json";   //name of the file containing region information
 
     public const string API_KEYS_CRYPT = "config.txt";    // file name for crypted api keys
+    public const string INATURALIST_API_KEYS = "f:/prj/BatInspector/api_keys.txt";
 
     public const string SUM_REPORT_JSON = "sumReport.json";    // name of summarized report data file
     public const int CTLWAV_WIDTH_BIRDS = 500;            // ctlWav with of info section for bird projects

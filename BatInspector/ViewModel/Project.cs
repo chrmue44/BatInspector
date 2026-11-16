@@ -6,6 +6,7 @@
  *              Licence:  CC BY-NC 4.0 
  ********************************************************************************/
 
+using BatInspector;
 using libParser;
 using libScripter;
 using System.Diagnostics;
@@ -785,7 +786,7 @@ namespace BatInspector
       }
     }
 
-    public static void backup(string srcDir, string dstDir)
+    public static async Task backup(string srcDir, string dstDir)
     {
       bool srcZipped = false;
       bool dstZipped = false;
@@ -798,7 +799,7 @@ namespace BatInspector
       if (!Directory.Exists(dstDir))
       {
         Utils.CopyFolder(srcDir, dstDir, true, true);
-        zipProject(dstDir);
+        await zipProject(dstDir);
       }
       else
       {
@@ -829,11 +830,11 @@ namespace BatInspector
             if (File.Exists(dstZipFile))
               File.Delete(dstZipFile);
             Utils.CopyFolder(srcDir, dstDir, true, true);
-            zipProject(dstDir);
+            await zipProject(dstDir);
           }
 
           if (!dstZipped)
-            zipProject(dstDir);
+            await zipProject(dstDir);
         }
         else
         {
@@ -1899,21 +1900,35 @@ namespace BatInspector
       return retVal;
     }
 
-    public static void zipProject(string prjDir)
+
+    public static async Task zipProject(string prjDir)
     {
       try
       {
-        App.Model.cleanup(prjDir, false, false, true, false, true);
-        string wavDir = Path.Combine(prjDir, AppParams.DIR_WAVS);
-        if (Directory.Exists(wavDir))
+        DirectoryInfo dir = new DirectoryInfo(prjDir);
+        DirectoryInfo[] dirs = dir.GetDirectories();
+        foreach (DirectoryInfo d in dirs)
         {
-          DebugLog.log($"zipping {prjDir}...", enLogType.INFO);
-          ZipFile.CreateFromDirectory(wavDir, wavDir + ".zip", CompressionLevel.Optimal, true);
-          Directory.Delete(wavDir, true);
-          DebugLog.log("zipping done", enLogType.INFO);
+          await zipProject(d.FullName).ConfigureAwait(false);
         }
-        else
-          DebugLog.log($"{prjDir} is already compressed", enLogType.INFO);
+
+        string wavDir = Path.Combine(prjDir, AppParams.DIR_WAVS);
+        if (Project.containsProject(prjDir, out bool zipped) != "")
+        {
+          await Task.Run(() =>
+          {
+            App.Model.cleanup(prjDir, false, false, true, false, true);
+            if (!zipped)
+            {
+              DebugLog.log($"zipping {prjDir}...", enLogType.INFO);
+              ZipFile.CreateFromDirectory(wavDir, wavDir + ".zip", CompressionLevel.Optimal, true);
+              Directory.Delete(wavDir, true);
+            }
+            else
+              DebugLog.log($"{prjDir} is already compressed", enLogType.INFO);
+            DebugLog.log("zipping done", enLogType.INFO);
+          }).ConfigureAwait(false);
+        }
       }
       catch (Exception ex)
       {
@@ -1921,19 +1936,28 @@ namespace BatInspector
       }
     }
 
-    public static void unzipProject(string prjDir)
+    public static async Task unzipProject(string prjDir)
     {
       try
       {
-        string zipFile = Path.Combine(prjDir, AppParams.DIR_WAVS + ".zip");
-        if (!File.Exists(zipFile))
-          DebugLog.log($"{prjDir} is already uncompressed", enLogType.INFO);
-        else
+        DirectoryInfo dir = new DirectoryInfo(prjDir);
+        DirectoryInfo[] dirs = dir.GetDirectories();
+        foreach (DirectoryInfo d in dirs)
         {
-          DebugLog.log($"unzipping {zipFile}...", enLogType.INFO);
-          ZipFile.ExtractToDirectory(zipFile, prjDir);
-          File.Delete(zipFile);
-          DebugLog.log("unzipping done", enLogType.INFO);
+          await unzipProject(d.FullName);
+        }
+        if (Project.containsProject(prjDir, out bool zipped) != "")
+        {
+          if (!zipped)
+            DebugLog.log($"{prjDir} is already uncompressed", enLogType.INFO);
+          else
+          {
+            string zipFile = Path.Combine(prjDir, AppParams.DIR_WAVS + ".zip");
+            DebugLog.log($"unzipping {zipFile}...", enLogType.INFO);
+            ZipFile.ExtractToDirectory(zipFile, prjDir);
+            File.Delete(zipFile);
+            DebugLog.log("unzipping done", enLogType.INFO);
+          }
         }
       }
       catch (Exception ex)

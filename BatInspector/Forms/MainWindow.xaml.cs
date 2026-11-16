@@ -5,21 +5,21 @@
  *
  *              Licence:  CC BY-NC 4.0 
  ********************************************************************************/
+using BatInspector.Controls;
+using BatInspector.Properties;
+using libParser;
 using System.ComponentModel;
+using System.Data;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Media;
-using System.Windows.Interop;
 using System.Windows.Input;
-using System.Reflection;
-using BatInspector.Controls;
-using libParser;
-using BatInspector.Properties;
+using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
-using System.Data;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 using MenuItem = System.Windows.Controls.MenuItem;
 
@@ -73,6 +73,8 @@ namespace BatInspector.Forms
     bool _treeViewCollaped = false;
     bool _infoVisible = true;
 
+    ContextMenu _menuFolder = new ContextMenu();
+    string _currentDirName = "";
 
     public MainWindow()
     {
@@ -145,6 +147,42 @@ namespace BatInspector.Forms
         _frmSettings.ShowDialog();
       }
       setExpertMode(AppParams.Inst.ExpertMode);
+      initContextMenus();
+    }
+
+
+    private void initContextMenu(ContextMenu menu, string[] items, enFunc[] func)
+    {
+      for (int i = 0; i < items.Length; i++)
+      {
+        MenuItem it = new MenuItem
+        {
+          Header = items[i],
+          Padding = new Thickness(-30, 0, 10, 0),
+          Height = 22,
+          //          Style = GetStableMenuItemStyle()
+        };
+        it.Click += clickContext;
+        it.Name = func[i].ToString();
+        menu.Items.Add(it);
+      }
+    }
+
+    private void initContextMenus()
+    {
+      int width = 300;
+      _menuFolder.Width = width;
+//      _menuPrjUnZipped.Width = width;
+//      _menuPrjZipped.Width = width;
+
+      //      menu.PreviewMouseRightButtonDown += _tb_PreviewMouseRightButtonDown;
+      string[] items1 = { MyResources.MainContextDeCompressUnder, MyResources.MainContextCompressUnder, MyResources.MainContextRestoreDel, MyResources.MainContextRestoreOrig, MyResources.MainContextCleanupUnder };
+      enFunc[] func1 = { enFunc.UNCOMPRESS, enFunc.COMPRESS, enFunc.RESTORE_DELETED, enFunc.RESTORE_ORIGINALS, enFunc.CLEANUP };
+//      string[] items2 = { MyResources.MainContextUncompressPrj, MyResources.MainContextRestoreDel, MyResources.MainContextRestoreOrig, MyResources.MainContextCleanupPrj };
+//      enFunc[] func2 = { enFunc.UNCOMPRESS, enFunc.RESTORE_DELETED, enFunc.RESTORE_ORIGINALS, enFunc.CLEANUP };
+//      string[] items3 = { MyResources.MainContextCompressUnder, MyResources.MainContextDeCompressUnder, MyResources.MainContextCleanupUnder, MyResources.MainContextBackupUnder };
+//      enFunc[] func3 = { enFunc.COMPRESS, enFunc.UNCOMPRESS, enFunc.CLEANUP, enFunc.BACKUP };
+      initContextMenu(_menuFolder, items1, func1);
     }
 
 
@@ -322,26 +360,28 @@ namespace BatInspector.Forms
       try
       {
         List<TreeViewItem> list = new List<TreeViewItem>();
-        string dirName = "";
         if (expandedDir != null)
         {
-          if (Project.containsProject(expandedDir, out isZipped) != "")
-            isProject = true;
-          dirName = expandedDir.FullName;
+
+//          if (Project.containsProject(expandedDir, out isZipped) != "")
+//            isProject = true;
+          _currentDirName = expandedDir.FullName;
         }
-        initContextMenu(item, isProject, isZipped, dirName);
+        item.ContextMenu =  _menuFolder;
       }
-      catch { }
+      catch 
+      {
+        DebugLog.log("error opening context menu", enLogType.INFO);      }
     }
+
 
     async void clickContext(object sender, EventArgs e)
     {
       MenuItem? it = (MenuItem)sender;
       if (it != null)
       {
-        string? path = (string)it.Tag;
         Enum.TryParse<enFunc>(it.Name, out enFunc func);
-        if (path != null)
+        if (_currentDirName != null)
         {
           closeProject();
           switch (func)
@@ -349,14 +389,14 @@ namespace BatInspector.Forms
             case enFunc.CLEANUP:
               if (_frmCleanup == null)
                 _frmCleanup = new frmCleanup();
-              _frmCleanup.StartDirectory = path;
+              _frmCleanup.StartDirectory = _currentDirName;
               _frmCleanup.Show();
               break;
             case enFunc.COMPRESS:
-              Project.zipProject(path);
+              await Project.zipProject(_currentDirName);
               break;
             case enFunc.UNCOMPRESS:
-              Project.unzipProject(path);
+              await Project.unzipProject(_currentDirName);
               break;
             case enFunc.RESTORE_ORIGINALS:
               await App.Model.Prj.recovery(false, true);
@@ -367,7 +407,7 @@ namespace BatInspector.Forms
             case enFunc.BACKUP:
               if(_frmBackup == null)
                 _frmBackup = new frmBackup();
-              _frmBackup.StartDirectory = path;
+              _frmBackup.StartDirectory = _currentDirName;
               _frmBackup.Show();
               break;
           }
@@ -385,36 +425,6 @@ namespace BatInspector.Forms
       BACKUP
     }
 
-    private void initContextMenu(TreeViewItem item, bool isProject, bool isZipped, string path)
-    {
-      System.Windows.Controls.ContextMenu menu = new ContextMenu();
-      menu.Width = 300;
-      //      menu.PreviewMouseRightButtonDown += _tb_PreviewMouseRightButtonDown;
-      string[] items1 = { MyResources.MainContextCompressPrj, MyResources.MainContextRestoreDel, MyResources.MainContextRestoreOrig, MyResources.MainContextCleanupPrj };
-      enFunc[] func1 = { enFunc.COMPRESS, enFunc.RESTORE_DELETED, enFunc.RESTORE_ORIGINALS, enFunc.CLEANUP };
-      string[] items2 = { MyResources.MainContextUncompressPrj, MyResources.MainContextRestoreDel, MyResources.MainContextRestoreOrig, MyResources.MainContextCleanupPrj };
-      enFunc[] func2 = { enFunc.UNCOMPRESS, enFunc.RESTORE_DELETED, enFunc.RESTORE_ORIGINALS, enFunc.CLEANUP };
-      string[] items3 = { MyResources.MainContextCompressUnder, MyResources.MainContextDeCompressUnder, MyResources.MainContextCleanupUnder, MyResources.MainContextBackupUnder };
-      enFunc[] func3 = { enFunc.COMPRESS, enFunc.UNCOMPRESS, enFunc.CLEANUP, enFunc.BACKUP };
-      string[] items = isProject ? (isZipped ? items2 : items1) : items3;
-      enFunc[] func = isProject ? (isZipped ? func2 : func1) : func3;
-      for(int i = 0; i < items.Length; i++)
-      {
-        MenuItem it = new MenuItem
-        {
-          Header = items[i],
-          Padding = new Thickness(-30, 0, 10, 0),
-          Height = 22,
-//          Style = GetStableMenuItemStyle()
-        };
-        it.Click += clickContext;
-        it.Tag = path;
-        it.Name = func[i].ToString();
-        menu.Items.Add(it);
-      }
-      
-      item.ContextMenu = menu;
-    }
 
 
 

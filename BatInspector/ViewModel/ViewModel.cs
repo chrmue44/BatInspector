@@ -695,6 +695,7 @@ namespace BatInspector
     private bool tidyUpProject(DirectoryInfo dir, bool delWavs, bool pngs, bool delOrig, bool delAnn)
     {
       bool retVal = true;
+      DebugLog.log($"tidying up {dir}...", enLogType.INFO);
       try
       {
         if (delWavs)
@@ -725,9 +726,12 @@ namespace BatInspector
             DebugLog.log("AI annotation files permanently removed from project " + dir.Name, enLogType.INFO);
           }
           DirectoryInfo d = new DirectoryInfo(prj.getModelDir());
-          FileInfo[] files = d.GetFiles("*.bak");
-          foreach (FileInfo f in files)
-            File.Delete(f.FullName);  
+          if (Directory.Exists(d.FullName))
+          {
+            FileInfo[] files = d.GetFiles("*.bak");
+            foreach (FileInfo f in files)
+              File.Delete(f.FullName);
+          }
         }
         if (pngs)
         {
@@ -744,8 +748,9 @@ namespace BatInspector
           DebugLog.log("PNG files deleted in project " + dir.FullName, enLogType.INFO);
         }
       }
-      catch
+      catch (Exception ex)
       {
+        DebugLog.log($"error tidying up project {dir.FullName}, {ex.Message}", enLogType.ERROR);
         retVal = false;
       }
       return retVal;

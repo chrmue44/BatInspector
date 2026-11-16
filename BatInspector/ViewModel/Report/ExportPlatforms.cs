@@ -41,40 +41,63 @@ namespace BatInspector
     /// generate ke file from file that contains unencrypted secrets
     /// </summary>
     /// <param name="fileName"></param>
-    public static void genKeyFile(string fileName)
+    public static int genKeyFile(string fileName)
     {
       string[] lines = File.ReadAllLines(fileName);
-      if(lines.Length != 2)
+      if (lines.Length != 2)
       {
         DebugLog.log("secret file should contain exactly 2 lines", enLogType.ERROR);
-        return;
+        return 1;
       }
       string[] token = lines[0].Split('=');
-      if(token.Length != 2)
+      if (token.Length != 2)
       {
         DebugLog.log($"secret file line 1: format error: {lines[0]}", enLogType.ERROR);
-        return;
+        return 2;
       }
-      string a = token[1].Replace("\"","");
+      string a = token[1].Replace("\"", "");
       token = lines[1].Split('=');
       if (token.Length != 2)
       {
         DebugLog.log($"secret file line 2: format error: {lines[1]}", enLogType.ERROR);
-        return;
+        return 3;
       }
       string b = token[1].Replace("\"", "");
       string? key = getKey();
       if (key == null)
       {
         DebugLog.log("Failed to retrieve encryption key", enLogType.ERROR);
-        return;
+        return 4;
       }
       string encrA = Encrypt(a, key);
       string encrB = Encrypt(b, key);
       string file = encrA + "\n" + encrB + "\n";
       File.WriteAllText(AppParams.API_KEYS_CRYPT, file);
+      return 0;
     }
 
+    public static void getiNaturalistApiKeys(out string clientId, out string clientSecret)
+    {
+      int res = 0;
+      if(!File.Exists(AppParams.API_KEYS_CRYPT))
+        res = ExportPlatforms.genKeyFile(AppParams.INATURALIST_API_KEYS);
+      if(res != 0)
+      {
+        DebugLog.log($"Failed to generate encrypted key file", enLogType.ERROR);
+        clientId = ""; clientSecret = "";
+        return;
+      }
+      string[] lines = File.ReadAllLines(AppParams.API_KEYS_CRYPT);
+      string? key = getKey();
+      if (key == null)
+      {
+        DebugLog.log("Failed to retrieve encryption key", enLogType.ERROR);
+        clientId = ""; clientSecret = "";
+        return;
+      }
+      clientId = ExportPlatforms.Decrypt(lines[0], key);
+      clientSecret = ExportPlatforms.Decrypt(lines[1], key);
+    }
 
     public async Task<RunReport?> upload(string expName, bool commit = false)
     {
@@ -84,15 +107,9 @@ namespace BatInspector
           DebugLog.log("starting export to iNaturalist, this may take a while...", enLogType.INFO);
         else
           DebugLog.log("starting data check on iNaturalist, this may take a while...", enLogType.INFO);
-        string[] lines = File.ReadAllLines(AppParams.API_KEYS_CRYPT);
-        string? key = getKey();
-        if (key == null)
-        {
-          DebugLog.log("Failed to retrieve encryption key", enLogType.ERROR);
-          return null;
-        }
-        string clientId = ExportPlatforms.Decrypt(lines[0], key);
-        string clientSecret = ExportPlatforms.Decrypt(lines[1], key);
+
+        ExportPlatforms.getiNaturalistApiKeys(out string clientId, out string clientSecret);
+        
 
         INaturalistOptions options = new INaturalistOptions { ClientId = clientId, ClientSecret = clientSecret };
 

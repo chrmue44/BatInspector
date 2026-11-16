@@ -506,20 +506,8 @@ namespace BatInspector
     {
       int retVal = 0;
       ErrText = "";
-        string prjDir = pars[0];
-      DirectoryInfo dir = new DirectoryInfo(prjDir);
-      DirectoryInfo[] dirs = dir.GetDirectories();
-      foreach (DirectoryInfo d in dirs)
-      {
-        List<string> subPars = new List<string>();
-        subPars.Add(d.FullName);
-        fctZipProject(subPars, out ErrText);
-      }
-      if (Project.containsProject(prjDir, out bool zipped) != "")
-      {
-        if(!zipped)
-          Project.zipProject(prjDir);
-      }
+      string prjDir = pars[0];
+      Project.zipProject(prjDir).Wait();
       return retVal;
     }
 
@@ -527,23 +515,8 @@ namespace BatInspector
     {
       int retVal = 0;
       ErrText = "";
-      string targetDir = pars[0];
-      DirectoryInfo dir = new DirectoryInfo(targetDir);
-      DirectoryInfo[] dirs = dir.GetDirectories();
-      bool isCompressed;
-      foreach (DirectoryInfo d in dirs)
-      {
-        if (Project.containsProject(d, out isCompressed) == "")
-        {
-          List<string> subPars = new List<string>();
-          subPars.Add(d.FullName);
-          fctUnzipProject(subPars, out ErrText);
-        }
-      }
-      if (Project.containsProject(dir, out isCompressed) == "")
-      {
-        Project.unzipProject(targetDir);
-      }
+      string prjDir = pars[0];
+      Project.unzipProject(prjDir).Wait();
       return retVal;
     }
 

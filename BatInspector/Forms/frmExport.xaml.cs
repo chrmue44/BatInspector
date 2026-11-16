@@ -29,6 +29,7 @@ namespace BatInspector.Forms
       _cbIncPng.IsChecked = true;
       _cbIncXML.IsChecked = true;
       _cbTimeStretch.IsChecked = true;
+      _cbAxes.IsChecked = true;
       if (((App.Model.Prj != null) && App.Model.Prj.Ok) || (App.Model.Query != null))
       {
         int call = App.Model.ZoomView.SelectedCallIdx;

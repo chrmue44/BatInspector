@@ -1915,6 +1915,33 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Source and destination path must be diffent! ähnelt.
+        /// </summary>
+        public static string frmBackupError1 {
+            get {
+                return ResourceManager.GetString("frmBackupError1", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Normaly source an desination directory have the same name: ähnelt.
+        /// </summary>
+        public static string frmBackupError2 {
+            get {
+                return ResourceManager.GetString("frmBackupError2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die do you really want to proceed? ähnelt.
+        /// </summary>
+        public static string frmBackupError3 {
+            get {
+                return ResourceManager.GetString("frmBackupError3", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Source directory to backup from ähnelt.
         /// </summary>
         public static string frmBackupSrc {
@@ -4084,29 +4111,11 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Cleanup Projekt ähnelt.
-        /// </summary>
-        public static string MainContextCleanupPrj {
-            get {
-                return ResourceManager.GetString("MainContextCleanupPrj", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Cleanup projects in subdirectories ähnelt.
         /// </summary>
         public static string MainContextCleanupUnder {
             get {
                 return ResourceManager.GetString("MainContextCleanupUnder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Compress Project ähnelt.
-        /// </summary>
-        public static string MainContextCompressPrj {
-            get {
-                return ResourceManager.GetString("MainContextCompressPrj", resourceCulture);
             }
         }
         
@@ -4143,15 +4152,6 @@ namespace BatInspector.Properties {
         public static string MainContextRestoreOrig {
             get {
                 return ResourceManager.GetString("MainContextRestoreOrig", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Uncompress Project ähnelt.
-        /// </summary>
-        public static string MainContextUncompressPrj {
-            get {
-                return ResourceManager.GetString("MainContextUncompressPrj", resourceCulture);
             }
         }
         

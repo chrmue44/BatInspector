@@ -1206,48 +1206,55 @@ namespace BatInspector
       foreach (DirectoryInfo subDir in dir.GetDirectories())
       {
         crawlDirTree(subDir, model);
-        string reportFile = Project.containsReport(subDir, model, _modelParams, out string summaryName);
-        if (reportFile != "")
+        ProcessSubDir(model, subDir);
+      }
+      ProcessSubDir(model, dir);
+    }
+
+
+    private void ProcessSubDir(enModel model, DirectoryInfo subDir)
+    {
+      string reportFile = Project.containsReport(subDir, model, _modelParams, out string summaryName);
+      if (reportFile != "")
+      {
+        Csv csv = new Csv();
+        csv.read(reportFile, AppParams.CSV_SEPARATOR, true);
+        string colName = (reportFile.IndexOf("summary") >= 0) ? "Date" : Cols.REC_TIME;
+        findStartEnd(csv, colName, out string startDateStr, out string endDateStr);
+        DateTime startDate = new DateTime();
+        DateTime endDate = new DateTime();
+        bool ok_s;
+        bool ok_e = false;
+        try
         {
-          Csv csv = new Csv();
-          csv.read(reportFile, AppParams.CSV_SEPARATOR, true);
-          string colName = (reportFile.IndexOf("summary") >= 0) ? "Date" : Cols.REC_TIME; 
-          findStartEnd(csv, colName, out string startDateStr, out string endDateStr);
-          DateTime startDate = new DateTime();
-          DateTime endDate = new DateTime();
-          bool ok_s;
-          bool ok_e = false;
-          try
-          {
-            ok_s = DateTime.TryParseExact(startDateStr, AppParams.REPORT_DATETIME_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out startDate);
-            if(!ok_s)
-              ok_s= DateTime.TryParseExact(startDateStr, AppParams.REPORT_DATETIME_FORMAT2, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out startDate);
-            if (!ok_s)
-              ok_s = DateTime.TryParseExact(startDateStr, AppParams.REPORT_DATETIME_FORMAT3, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out startDate);
+          ok_s = DateTime.TryParseExact(startDateStr, AppParams.REPORT_DATETIME_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out startDate);
+          if (!ok_s)
+            ok_s = DateTime.TryParseExact(startDateStr, AppParams.REPORT_DATETIME_FORMAT2, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out startDate);
+          if (!ok_s)
+            ok_s = DateTime.TryParseExact(startDateStr, AppParams.REPORT_DATETIME_FORMAT3, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out startDate);
 
-            ok_e = DateTime.TryParseExact(endDateStr, AppParams.REPORT_DATETIME_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out endDate);
-            if(!ok_e)
-              ok_e = DateTime.TryParseExact(endDateStr, AppParams.REPORT_DATETIME_FORMAT2, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out endDate);
-            if (!ok_e)
-              ok_e = DateTime.TryParseExact(endDateStr, AppParams.REPORT_DATETIME_FORMAT3, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out endDate);
-          }
-          catch
-          {
-            ok_s = false;
-          }
-          if(!ok_s || !ok_e)
-            DebugLog.log($"unrecognized date format in {reportFile}:  {startDateStr} and/or {endDateStr}", enLogType.ERROR);
-
-          ReportListItem rec = new ReportListItem
-          {
-            ReportName = reportFile,
-            SummaryName = summaryName,
-            PrjDir = subDir.FullName,
-            StartDate = startDate,
-            EndDate = endDate
-          };
-          _reports.Add(rec);
+          ok_e = DateTime.TryParseExact(endDateStr, AppParams.REPORT_DATETIME_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out endDate);
+          if (!ok_e)
+            ok_e = DateTime.TryParseExact(endDateStr, AppParams.REPORT_DATETIME_FORMAT2, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out endDate);
+          if (!ok_e)
+            ok_e = DateTime.TryParseExact(endDateStr, AppParams.REPORT_DATETIME_FORMAT3, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out endDate);
         }
+        catch
+        {
+          ok_s = false;
+        }
+        if (!ok_s || !ok_e)
+          DebugLog.log($"unrecognized date format in {reportFile}:  {startDateStr} and/or {endDateStr}", enLogType.ERROR);
+
+        ReportListItem rec = new ReportListItem
+        {
+          ReportName = reportFile,
+          SummaryName = summaryName,
+          PrjDir = subDir.FullName,
+          StartDate = startDate,
+          EndDate = endDate
+        };
+        _reports.Add(rec);
       }
     }
 

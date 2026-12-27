@@ -1,7 +1,9 @@
+#V1.0.0.0   12.12.26
 fixes:
 - bugfix: color values are not updated in the setup dialog when selecting a preset (but saved if unchanged)
 - bugfix: crash create ActivityDiagram in report dialog
 - bugfix: fixed typo in species name Myotis oxygnathus
+- bugfix: activity diagram now also works for a single project directory (not only for a parent directory with sub directories)
 improvements:
 - ported to .NET10 Framework
 - removed option "All Calls" in filtering

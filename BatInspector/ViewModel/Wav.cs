@@ -600,27 +600,48 @@ namespace BatInspector
       return retVal;
     }
 
-    public static void splitWav(string name, double splitLength, bool removeOriginal)
+    /// <summary>
+    /// split a wav file into parts of equal length (name_000.wav, name_001.wav...).
+    /// The last part contains the remaining samples.
+    /// </summary>
+    /// <param name="name">full name of the wav file</param>
+    /// <param name="splitLength">length of a part [s]</param>
+    /// <param name="removeOriginal">remove the original file if all parts could be written</param>
+    /// <returns>0: ok</returns>
+    public static int splitWav(string name, double splitLength, bool removeOriginal)
     {
+      const int MIN_REST = 1024;   // a shorter rest [samples] is added to the last part
       WavFile wav = new WavFile();
-      wav.readFile(name);
+      if (wav.readFile(name) != 0)
+        return 1;
       int sampleRate = (int)wav.FormatChunk.Frequency;
-      double len = (double)wav.AudioSamples.Length / sampleRate;
-      for (int i = 0; i <= len / splitLength; i++)
+      int sampleCnt = wav.AudioSamples.Length;
+      int partLen = (int)(splitLength * sampleRate);
+      if ((partLen <= 0) || (sampleCnt == 0))
       {
-        int idxStart = (int)(splitLength * i * sampleRate);
-        int idxEnd = (int)(splitLength * (i + 1) * sampleRate) - 1;
-        if (idxEnd > wav.AudioSamples.Length)
-          idxEnd = wav.AudioSamples.Length - 1;
+        DebugLog.log($"unable to split WAV file: {name}, split length: {splitLength}, samples: {sampleCnt}", enLogType.ERROR);
+        return 2;
+      }
+      int cnt = sampleCnt / partLen;
+      if (((sampleCnt - cnt * partLen) > MIN_REST) || (cnt == 0))
+        cnt++;
+
+      int retVal = 0;
+      for (int i = 0; i < cnt; i++)
+      {
+        int idxStart = i * partLen;
+        int idxEnd = (i == (cnt - 1)) ? sampleCnt - 1 : idxStart + partLen - 1;
         WavFile splitWav = new WavFile();
         splitWav.createFile(sampleRate, idxStart, idxEnd, wav.AudioSamples);
         if (wav.Guano != null)
           splitWav.addGuanoMetaData(wav);
         string fName = Path.Combine(Path.GetDirectoryName(name) ?? "", Path.GetFileNameWithoutExtension(name) + "_" + i.ToString("000") + AppParams.EXT_WAV);
-        splitWav.saveFileAs(fName);
+        if (splitWav.saveFileAs(fName) != 0)
+          retVal = 3;
       }
-      if (removeOriginal && File.Exists(name))
+      if (removeOriginal && (retVal == 0) && File.Exists(name))
         File.Delete(name);
+      return retVal;
     }
 
     public void createFile(ushort chanCount, int sampleRate, int idxStart, int idxEnd, double[] left, double[]? right = null)

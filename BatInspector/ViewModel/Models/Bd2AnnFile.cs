@@ -153,13 +153,20 @@ namespace BatInspector
 
     public static void splitAnnotation(string name, double splitLength, bool removeOriginal)
     {
+      if (splitLength <= 0)
+      {
+        DebugLog.log($"unable to split annotation: {name}, invalid split length: {splitLength}", enLogType.ERROR);
+        return;
+      }
       Bd2AnnFile? file = Bd2AnnFile.loadFrom(name);
       if(file != null)
       {
         double len = file.duration;
         Bd2Annatation[] annotations = file.Annatations;
         double dt = 0.000001;
-        for (int i = 0; i <= (int)(len / splitLength); i++)
+        // same number of parts as in WavFile.splitWav(), tolerance because of the rounded duration
+        int cnt = Math.Max(1, (int)Math.Ceiling(len / splitLength - 0.001));
+        for (int i = 0; i < cnt; i++)
         {
           double startTime = i * splitLength;
           double endTime = (i + 1) * splitLength - dt;

@@ -170,7 +170,13 @@ namespace BatInspector
       bool ok = double.TryParse(pars[1], System.Globalization.NumberStyles.Any, CultureInfo.InvariantCulture, out splitLength);
       bool removeOriginal = (pars[2] == "1");
       if (ok)
-        WavFile.splitWav(fileName, splitLength, removeOriginal);
+      {
+        if (WavFile.splitWav(fileName, splitLength, removeOriginal) != 0)
+        {
+          retVal = 1;
+          ErrText = "unable to split file " + fileName;
+        }
+      }
       else
       {
         retVal = 1;

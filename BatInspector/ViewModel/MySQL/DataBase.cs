@@ -217,32 +217,39 @@ namespace BatInspector
     }
 
 
+    /// <summary>
+    /// replace all occurrences of isNear(latField,lonField,lat,lon,dist) with a bounding box condition.
+    /// Expressions with a wrong number of arguments remain unchanged.
+    /// </summary>
     private static string translateGeoExpressions(string str)
     {
+      const string FCT = "isNear(";
       string retVal = str;
-      int pos = 0;
+      int pos = retVal.IndexOf(FCT);
       while (pos >= 0)
       {
-        pos = str.IndexOf("isNear", pos);
-        if (pos >= 0)
+        int posOpen = pos + FCT.Length;
+        int posClose = Utils.findMatchingClosingBrace(retVal, posOpen);
+        if (posClose < 0)
         {
-          int posOpen = pos + 6 + 1;  // length of "isNear("
-          int posClose = Utils.findMatchingClosingBrace(str, posOpen + 1);
-          if (posClose >= posOpen)
-          {
-            string[] tokens = str.Substring(posOpen, posClose - posOpen).Split(',');
-            if (tokens.Length >= 5)
-            {
-              double[] box = Utils.getGeoBoundingBox(tokens[2], tokens[3], tokens[4]);
-              string exp = $"({tokens[0]} BETWEEN {box[0].ToString(CultureInfo.InvariantCulture)} AND {box[2].ToString(CultureInfo.InvariantCulture)}\n";
-              exp += $"AND {tokens[1]} BETWEEN {box[1].ToString(CultureInfo.InvariantCulture)} AND {box[3].ToString(CultureInfo.InvariantCulture)})\n";
-              retVal = str.Substring(0, pos) + exp + str.Substring(posClose + 1);
-              pos = posClose + 1;
-            }
-          }
-          else
-            break;
+          DebugLog.log("isNear: closing brace missing in filter: " + str, enLogType.ERROR);
+          break;
         }
+
+        int nextPos = posClose + 1;
+        string[] tokens = retVal.Substring(posOpen, posClose - posOpen).Split(',');
+        if (tokens.Length >= 5)
+        {
+          double[] box = Utils.getGeoBoundingBox(tokens[2], tokens[3], tokens[4]);
+          string exp = $"({tokens[0]} BETWEEN {box[0].ToString(CultureInfo.InvariantCulture)} AND {box[2].ToString(CultureInfo.InvariantCulture)}\n";
+          exp += $"AND {tokens[1]} BETWEEN {box[1].ToString(CultureInfo.InvariantCulture)} AND {box[3].ToString(CultureInfo.InvariantCulture)})\n";
+          retVal = retVal.Substring(0, pos) + exp + retVal.Substring(posClose + 1);
+          nextPos = pos + exp.Length;
+        }
+        else
+          DebugLog.log("isNear: 5 arguments expected in filter: " + str, enLogType.ERROR);
+
+        pos = retVal.IndexOf(FCT, nextPos);
       }
       return retVal;
     }

@@ -167,23 +167,29 @@ namespace BatInspector
       PrjMetaData.parsePosition(info, out lat, out lon);
     }
 
+    /// <summary>
+    /// create the info files for the parts of a split wav file
+    /// </summary>
+    /// <param name="fName">full name of the original wav file</param>
+    /// <param name="newNames">full names of the parts (must exist)</param>
+    /// <param name="maxLen">length of a part [s]</param>
     public static void createSplitXmls(string fName, string[] newNames, double maxLen)
     {
-      double deltaT = 0;
-      DateTime t = new DateTime(1900, 1, 1);
       BatRecord rec = PrjMetaData.retrieveMetaData(fName, enMetaData.XML);
-      foreach (string newName in newNames)
+      DateTime start = AnyType.getDate(rec.DateTime);
+      for (int i = 0; i < newNames.Length; i++)
       {
-        string xmlName = newName.ToLower().Replace(AppParams.EXT_WAV, AppParams.EXT_INFO);
-        if (rec != null)
+        rec.FileName = Path.GetFileName(newNames[i]);
+        if (start != DateTime.MinValue)
+          rec.DateTime = start.AddSeconds(i * maxLen).ToString(ElekonInfoFile.DATE_FORMAT, CultureInfo.InvariantCulture);
+        WavFile wav = new WavFile();
+        if (wav.readFile(newNames[i]) == 0)
         {
-          if (t.Year < 1910)
-            t = AnyType.getDate(rec.DateTime);
-          t = t.AddMilliseconds(deltaT * 1000);
-          deltaT += maxLen;
-          rec.DateTime = PrjMetaData.getDateString(t);
-          ElekonInfoFile.write(xmlName, rec);
+          double duration = (double)wav.AudioSamples.Length / wav.FormatChunk.Frequency;
+          rec.Duration = duration.ToString(CultureInfo.InvariantCulture) + " Sec";
         }
+        string xmlName = newNames[i].ToLower().Replace(AppParams.EXT_WAV, AppParams.EXT_INFO);
+        ElekonInfoFile.write(xmlName, rec);
       }
     }
 

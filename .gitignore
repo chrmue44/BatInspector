@@ -12,6 +12,8 @@
 /libScripter/obj/Release
 /libTeensySharp/obj/Debug
 /libTeensySharp/obj/Release
+/BatInspector.Tests/bin
+/BatInspector.Tests/obj
 /mod*
 /py/__pycache__
 /libBioAcoustics/x64

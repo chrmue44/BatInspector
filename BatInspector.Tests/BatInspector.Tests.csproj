@@ -1,0 +1,42 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- not "BatInspector.Tests": this would collide with the class BatInspector.Tests -->
+    <RootNamespace>BatInspectorTests</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BatInspector\BatInspector.csproj" />
+    <ProjectReference Include="..\libParser\libParser.csproj" />
+    <ProjectReference Include="..\libScripter\libScripter.csproj" />
+  </ItemGroup>
+
+  <!-- only the files which are needed, TestData contains several 100 MB -->
+  <ItemGroup>
+    <None Include="..\TestData\test_csv.csv" Link="TestData\test_csv.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TestData\20230822\Track_2023-08-22_GrubeMessel.gpx" Link="TestData\20230822\Track_2023-08-22_GrubeMessel.gpx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TestData\20230928\Session_20230928_195716.kml" Link="TestData\20230928\Session_20230928_195716.kml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\scripts\test_*.scr" LinkBase="TestData\scripts" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\scripts\testcsv.csv" Link="TestData\scripts\testcsv.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TestData\srcwav\20220816_0027.wav" Link="TestData\srcwav\20220816_0027.wav" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TestData\srcwav\20220906_0005.wav" Link="TestData\srcwav\20220906_0005.wav" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\BatInspector\dat\batinfo.json" Link="TestData\dat\batinfo.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\BatInspector\dat\BatSpeciesRegions.json" Link="TestData\dat\BatSpeciesRegions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\BatInspector\dat\default_model_params.xml" Link="TestData\dat\default_model_params.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

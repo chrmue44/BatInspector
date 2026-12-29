@@ -20,22 +20,6 @@ using System.Xml.Serialization;
 
 namespace BatInspector
 {
-  struct FormulaData
-  {
-    public FormulaData(int i, string f, string r, string e)
-    {
-      Id = i;
-      Formula = f;
-      Result = r;
-      Error = e;
-    }
-
-    public int Id;
-    public string Formula;
-    public string Result;
-    public string Error;
-  }
-
   public delegate void dlgTestRun();
   public struct TestRun
   {
@@ -51,76 +35,20 @@ namespace BatInspector
 
   public class Tests
   {
-    ProcessRunner _proc;
     int _errors = 0;
-    FormulaData[] _dataForm;
     TestRun[] _tests;
-    string _wrkDir = "F:\\prj\\BatInspector\\scripts";
 
     public Tests()
     {
-      _proc = new ProcessRunner();
-      _dataForm = new FormulaData[]
-      {
-        new FormulaData(1, "substr(\"ABCDE\",0,2)", "AB",""),
-        new FormulaData(2, "substr(\"ABCDE\",3,2)", "DE",""),
-        new FormulaData(3, "substr(\"ABCDE\",4,2)", "ARG2_OUT_OF_RANGE","ARG2_OUT_OF_RANGE"),
-        new FormulaData(4, "cast(2.5,\"INT\")", "2",""),
-        new FormulaData(5, "1+3+4", "8",""),
-        new FormulaData(6, "-1+3+4", "6",""),
-        new FormulaData(7, "-5.0*(3.1 + 2.9)", "-30.0000",""),
-        new FormulaData(8, "a=0d22-11-10T13:45:00", "0d22-11-10T13:45:00",""),
-        new FormulaData(9, "a=0d22+11-10T13:45:00", "BAD_TOKEN","BAD_TOKEN"),
-        new FormulaData(10, "0d22-11-10T13:45:00 + 60", "0d22-11-10T13:46:00",""),
-        new FormulaData(11, "0d22-11-10T13:45:00 - 2", "0d22-11-10T13:44:58",""),
-        new FormulaData(12, "0d22-11-10T13:45:00 < 0d22-11-10T13:46:00", "TRUE",""),
-        new FormulaData(13, "0d22-11-10T13:45:00 < 0d22-11-10T13:44:00", "FALSE",""),
-        new FormulaData(14, "0d22-11-10T13:45:00 < 0d22-11-10T13:45:00", "FALSE",""),
-        new FormulaData(15, "0d22-11-10T13:45:00 > 0d22-11-10T13:46:00", "FALSE",""),
-        new FormulaData(16, "0d22-11-10T13:45:00 > 0d22-11-10T13:44:00", "TRUE",""),
-        new FormulaData(17, "0d22-11-10T13:45:00 > 0d22-11-10T13:45:00", "FALSE",""),
-        new FormulaData(18, "1 + 4i + 2 - 2i", "3.0000 + 2.0000i",""),
-        new FormulaData(19, "0t13:45:00 > 0t13:44:00", "TRUE",""),
-        new FormulaData(20, "0t13:45:00 - 0t13:41:00", "0t00:04:00",""),
-        new FormulaData(21, "tod(\"0d22-11-10T17:48:22\")", "0t17:48:22",""),
-        new FormulaData(22, "0t13:45:00 + 0t01:01:02", "0t14:46:02",""),
-        new FormulaData(23, "0d22-11-10T13:45:00 - 0t02:00:01", "0d22-11-10T11:44:59",""),
-        new FormulaData(24, "indexOf(\"abcdef\",\"cde\")","2",""),
-        new FormulaData(25, "indexOf(\"abcdef\",\"efg\")","-1",""),
-        new FormulaData(26, "strListCnt(\"abc;def;ghi\")","3",""),
-        new FormulaData(27, "strListItem(\"abc;def;ghi\",1)","def",""),
-        new FormulaData(28, "strListItem(\"abc;def;ghi\",3)","ARG2_OUT_OF_RANGE","ARG2_OUT_OF_RANGE"),
-        new FormulaData(29, "replace(\"PAUR(56%)\",\"(\",\"](\")", "PAUR](56%)",""),
-
-      };
-
-
       _tests = new TestRun[]
       {
         //    new TestRun(testBioAcoustics, false),
         new TestRun(testFft, false),
         new TestRun(testDenoising, false),
         new TestRun(testActivityDiagr, false),
-        new TestRun(testNextStepDown, false),
-        new TestRun(testFindMatchingBrace, true),
-        new TestRun(() => testIf(_wrkDir), true),
-        new TestRun(() => testWhile(_wrkDir), true),
-        new TestRun(() => testFor(_wrkDir), true),
-        new TestRun(() => testParser(), true),
-        new TestRun(() => testCsvFuncs(_wrkDir), true),
-        new TestRun(() => testClassifier(), true),
-        new TestRun(testSumReport, true),
-        new TestRun(testHistogram, true),
-        new TestRun(testGpx, true),
-        new TestRun(testKml, true),
         new TestRun(testLocfileTxt, true),
-        new TestRun(testTranslateFilter, true),
-        new TestRun(testGeoCalc, true),
-        new TestRun(testGetDateFromFilename, true),
-        new TestRun(testCsv, true),
         new TestRun(testSimCall, false),
         new TestRun(testReportModelBatdetect2, false),
-        new TestRun(testCreatePrjFromWavs, false),
         new TestRun(updateSummaries, false),
         new TestRun(() => adjustTimesInReport("F:/bat/2023/20230408_4_SW"), false),
         new TestRun(() => testCreatePrjInfoFiles("F:/bat/2023/20230408_4_SW", 49.7670333333333, 8.63353333333333), false),
@@ -175,152 +103,7 @@ namespace BatInspector
     }
 
 
-    private void testSumReport()
-    {
-      // calcDays()
-      SumReport rep = new SumReport();
-      DateTime dat = new DateTime(2022, 09, 15);
-      DateTime end = new DateTime(2022, 09, 30);
-      int days = SumReport.calcDays(dat, end, enPeriod.DAILY);
-      assert("check daily", days == 1);
-      days = SumReport.calcDays(dat, end, enPeriod.WEEKLY);
-      assert("check full week", days == 7);
-      end = new DateTime(2022, 09, 20);
-      days = SumReport.calcDays(dat, end, enPeriod.WEEKLY);
-      assert("check part week", days == 5);
-      end = new DateTime(2022, 10, 01);
-      days = SumReport.calcDays(dat, end, enPeriod.MONTHLY);
-      assert("check part month", days == 16);
-      dat = new DateTime(2022, 10, 01);
-      end = new DateTime(2022, 11, 05);
-      days = SumReport.calcDays(dat, end, enPeriod.MONTHLY);
-      assert("check full month", days == 31);
 
-      //incrementDate
-      dat = new DateTime(2022, 07, 15);
-      DateTime exp = new DateTime(2022, 07, 16);
-      end = SumReport.incrementDate(dat, enPeriod.DAILY);
-      assert("check inc day", end == exp);
-      dat = new DateTime(2022, 10, 27);
-      exp = new DateTime(2022, 11, 03);
-      end = SumReport.incrementDate(dat, enPeriod.WEEKLY);
-      assert("check inc week", end == exp);
-      dat = new DateTime(2022, 11, 05);
-      exp = new DateTime(2022, 12, 01);
-      end = SumReport.incrementDate(dat, enPeriod.MONTHLY);
-      assert("check inc month", end == exp);
-      DateTime startD = new DateTime(2023, 03, 01);
-      DateTime endD = new DateTime(2023, 04, 30);
-
-      //string path = "G:/bat/2023";
-      //SumReport.createReport(startD, endD, enPeriod.DAILY, path);
-    }
-
-    private void testCsvFuncs(string wrkDir)
-    {
-      ScriptRunner scr = new ScriptRunner(ref _proc, wrkDir, null);
-      scr.runScript(Path.Combine(wrkDir, "test_csv.scr"), false);
-      assert(scr.getVariable("c23"), "23");
-      assert(scr.getVariable("c123"), "123");
-      assert(scr.getVariable("c43"), "43");
-      assert(scr.getVariable("c55"), "55");
-      assert(scr.getVariable("c62"), "62");
-    }
-
-    private void testHistogram()
-    {
-      Histogram h = new Histogram(10);
-      h.init(0, 10);
-      h.add(5);
-      h.add(6);
-      h.add(7);
-      h.add(5);
-      h.add(6);
-      h.add(7);
-      assert("mean", h.Mean == 6);
-      assert("count", h.Count == 6);
-      assert("stddev", Math.Abs(h.StdDev - 0.894) < 0.001);
-    }
-
-    private void testWhile(string wrkDir)
-    {
-      ScriptRunner scr = new ScriptRunner(ref _proc, wrkDir, null);
-      scr.SetVariable("Limit", "9");
-      scr.SetVariable("b", "0");
-      scr.runScript(Path.Combine(wrkDir,"test_while.scr"), false, false);
-      assert(scr.getVariable("sum"), "9");
-      scr.SetVariable("Limit", "23");
-      scr.SetVariable("b", "0");
-      scr.runScript(Path.Combine(wrkDir, "test_while.scr"), false, false);
-      assert(scr.getVariable("sum"), "23");
-      scr.SetVariable("Limit", "9");
-      scr.SetVariable("b", "1");
-      scr.runScript(Path.Combine(wrkDir, "test_while.scr"), false, false);
-      assert(scr.getVariable("sum"), "5");
-      scr.SetVariable("Limit", "23");
-      scr.SetVariable("b", "1");
-      scr.runScript(Path.Combine(wrkDir, "test_while.scr"), false, false);
-      assert(scr.getVariable("sum"), "5");
-    }
-
-    private void testFor(string wrkDir)
-    {
-      ScriptRunner scr = new ScriptRunner(ref _proc, wrkDir, null);
-      scr.runScript(Path.Combine(wrkDir, "test_for.scr"), false, false);
-      assert(scr.getVariable("sum1"), "12");
-      assert(scr.getVariable("sum2"), "0");
-
-    }
-
-    private void testIf(string wrkDir)
-    {
-      ScriptRunner scr = new ScriptRunner(ref _proc, wrkDir, null);
-
-      scr.SetVariable("A", "55");
-      scr.SetVariable("B", "34");
-      scr.runScript(Path.Combine(wrkDir, "test_if.scr"), false, false);
-      assert(scr.getVariable("Result"), "\"AlowBhigh\"");
-      assert(scr.getVariable("Res2"), "\"AlowBhigh\"");
-
-      scr.SetVariable("A", "55");
-      scr.SetVariable("B", "32");
-      scr.runScript(Path.Combine(wrkDir, "test_if.scr"), false, false);
-      assert(scr.getVariable("Result"), "\"AlowBlow\"");
-      assert(scr.getVariable("Res2"), "\"AlowBlow\"");
-
-      scr.SetVariable("A", "101");
-      scr.SetVariable("B", "34");
-      scr.runScript(Path.Combine(wrkDir, "test_if.scr"), false, false);
-      assert(scr.getVariable("Result"), "\"AhighBhigh\"");
-      assert(scr.getVariable("Res2"), "\"AhighBhigh\"");
-
-      scr.SetVariable("A", "101");
-      scr.SetVariable("B", "33");
-      scr.runScript(Path.Combine(wrkDir, "test_if.scr"), false, false);
-      assert(scr.getVariable("Result"), "\"AhighBlow\"");
-      assert(scr.getVariable("Res2"), "\"AhighBhigh\"");
-    }
-
-    int testParser()
-    {
-      int retVal = 0;
-      DebugLog.log("Testing parser", enLogType.INFO);
-      foreach (FormulaData f in _dataForm)
-      {
-        string form = f.Formula;
-        Expression exp = new Expression(null);
-        MthdListScript mthdListScript = new MthdListScript( "");
-        exp.addMethodList(mthdListScript);
-        string res = exp.parseToString(form);
-        if((f.Result != res) || ((f.Error != res) && (exp.Errors > 0)))
-        {
-          DebugLog.log("Error calculation of formula '" + f.Formula + "'.  expected: " + f.Result + ", got: " + res, enLogType.ERROR);
-          retVal++;
-          _errors++;
-        }
-      }
-      return retVal;
-    }
 
   /*  private int testBioAcoustics()
     {
@@ -332,33 +115,6 @@ namespace BatInspector
       return 0;
     }*/
 
-    private int testClassifier()
-    {
-      int retVal = 0;
-      List<ParLocation> locs = new List<ParLocation>
-      {
-        new ParLocation(49.963175, 8.563220),
-        new ParLocation(49.727209, 8.539645),
-        new ParLocation(49.728493, 8.788927),
-        new ParLocation(49.839054, 9.030958),
-        new ParLocation(49.995876, 9.010885)
-      };
-
-      ParLocation pos = new ParLocation(49.753933, 8.632084);
-      bool ret = BatSpeciesRegions.inside(pos, locs);
-      assert("loc inside", ret == true);
-      pos = new ParLocation(50.1, 8.632084);
-      ret = BatSpeciesRegions.inside(pos, locs);
-      assert("loc inside", ret == false);
-      pos = new ParLocation(49.8, 9.1);
-      ret = BatSpeciesRegions.inside(pos, locs);
-      assert("loc inside", ret == false);
-      pos = new ParLocation(49.8, 8.4);
-      ret = BatSpeciesRegions.inside(pos, locs);
-      assert("loc inside", ret == false);
-
-      return retVal;
-    }
 
     private void testSimCall()
     {
@@ -449,42 +205,6 @@ namespace BatInspector
       call2.create(384000, "f:\\prj\\BatInspector\\TestData\\out\\boostsweep.wav", false);
     }
 
-
-    private void testCreatePrjFromWavs()
-    {
-      string src = "F:\\prj\\BatInspector\\TestData\\srcwav";
-      string dst = "F:\\prj\\BatInspector\\TestData\\out\\prjTest";
-      if(Directory.Exists(dst))
-        Directory.Delete(dst, true);
-
-      PrjInfo prj = new PrjInfo
-      {
-        Name = "Test",
-        SrcDir = src,
-        DstDir = dst,
-        MaxFileLenSec = 5,
-        MaxFileCnt = 30,
-        Notes = "12°C, bedeckt; Uferbereich Waldweiher",
-        Location = "Seeheim",
-        Latitude = 49.123,
-        Longitude = 8.123,
-        StartTime = new DateTime(2022, 7, 12),
-        EndTime = new DateTime(2025, 11, 22),
-        WavSubDir = AppParams.DIR_WAVS,
-      };
-      bool retVal = Project.createPrjFromWavs(prj, App.Model.DefaultModelParams[0], false);
-      assert("create Prj, return", retVal == true);
-      string[] files = Directory.GetFiles(Path.Combine(dst,"Test","Records"), "*.wav");
-      assert("create Prj, wav files exist", files.Length == 2);
-      Project p = new Project(false, App.Model.DefaultModelParams[0], 1, AppParams.DIR_WAVS);
-      p.readPrjFile(Path.Combine(dst,"Test"));
-      BatRecord r = PrjMetaData.retrieveMetaData(p, files[0]);
-      assert("Prj, check loc", r.GPS.Position == "49.123 8.123");
-      files = Directory.GetFiles(Path.Combine(dst, "Test", "Records"), "*.xml");
-      assert("create Prj, xml files exist", files.Length == 2);
-      files = Directory.GetFiles(Path.Combine(dst, "Test"), "*.batspy");
-      assert("create Prj, prj file exist", files.Length == 1);
-    }
 
     private void testReportModelBatdetect2()
     {
@@ -644,34 +364,6 @@ namespace BatInspector
       File.WriteAllText(micFile, text);
     }
 
-    private void testCsv()
-    {
-      Csv csv = new Csv();
-      string file = "F:\\prj\\BatInspector\\TestData\\test_csv.csv";
-      csv.read(file, ";", true);
-      assert("testCsvR1", csv.RowCnt == 27);
-      int row = csv.findFollowingRowInSortedList("cccc", 1);
-      assert("testCsv1", row == 5);
-      csv.insertRow(5);
-      csv.setCell(5, 1, "cccc");
-      assert("testCsvR1", csv.RowCnt == 28);
-      row = csv.findFollowingRowInSortedList("aaaa", 1);
-      assert("testCsv1", row == 2);
-      csv.insertRow(2);
-      csv.setCell(2, 1, "aaaa");
-      assert("testCsvR1", csv.RowCnt == 29);
-      row = csv.findFollowingRowInSortedList("aaab", 1);
-      assert("testCsvR1", row == 3);
-      row = csv.findFollowingRowInSortedList("aaad", 1);
-      assert("testCsvR1", row == 4);
-      row = csv.findFollowingRowInSortedList("oooa", 1);
-      assert("testCsv1", row == 18);
-      row = csv.findFollowingRowInSortedList("zzzz", 1);
-      assert("testCsv1", row == 30);
-      csv.insertRow(30);
-      csv.setCell(30, 1, "zzzz");
-      assert("testCsvR1", csv.RowCnt == 30);
-    }
 
     private void testCalcSnr()
     {
@@ -738,60 +430,6 @@ namespace BatInspector
       double[] ticks3 = GraphHelper.createTicks(9, ruler.Min, ruler.Max);
     }
 
-    private void testNextStepDown()
-    {
-      double v = GraphHelper.nextStepDown(67);
-      assert("Step 67 -> 50", v == 50);
-      v = GraphHelper.nextStepDown(17);
-      assert("Step 17 -> 10", v == 10);
-      v = GraphHelper.nextStepDown(47);
-      assert("Step 47 -> 20", v == 20);
-      v = GraphHelper.nextStepDown(6700);
-      assert("Step 6700 -> 5000", v == 5000);
-      v = GraphHelper.nextStepDown(0.006);
-      assert("Step 0.006 -> 0.005", v == 0.005);
-      v = GraphHelper.nextStepDown(6);
-      assert("Step 6 -> 5", v == 5);
-      v = GraphHelper.nextStepDown(0.3);
-      assert("Step 0.3 -> 0.2", v == 0.2);
-    }
-
-    private void testGpx()
-    {
-      string fName = "F:\\prj\\BatInspector\\TestData\\20230822\\Track_2023-08-22_GrubeMessel.gpx";
-      Gpx? g = Gpx.read(fName);
-      assert("read gpx", g != null);
-      if (g != null)
-      {
-        DateTime t = DateTime.Parse("2023/08/22 18:29:37");
-        double[] pos = g.getPosition(t);
-        assert("GPX lat", Math.Abs(pos[0] - 49.9187) < 0.0001);
-        assert("GPX lon", Math.Abs(pos[1] - 8.7558) < 0.0001);
-
-        t = DateTime.Parse("2023/08/22 18:43:19");
-        pos = g.getPosition(t);
-        assert("GPX lat", Math.Abs(pos[0] - 49.9185) < 0.0001);
-        assert("GPX lon", Math.Abs(pos[1] - 8.7583) < 0.0001);
-      }
-    }
-
-    private void testKml()
-    {
-      string fName = "F:\\prj\\BatInspector\\TestData\\20230928\\Session_20230928_195716.kml";
-      Kml? k = Kml.read(fName);
-      assert("testKml, read kml", k != null);
-      if (k != null)
-      {
-        k.readPositions();
-        double[] pos = k.getPosition("20230928_195928.wav");
-        assert("GPX lat", Math.Abs(pos[0] - 49.8973) < 0.0001);
-        assert("GPX lon", Math.Abs(pos[1] - 8.6742) < 0.0001);
-
-        pos = k.getPosition("20230928_200232.wav");
-        assert("GPX lat", Math.Abs(pos[0] - 49.8974) < 0.0001);
-        assert("GPX lon", Math.Abs(pos[1] - 8.6759) < 0.0001);
-      }
-    }
 
     private void testLocfileTxt()
     {
@@ -973,27 +611,6 @@ namespace BatInspector
     }
 
 
-    private void testFindMatchingBrace()
-    {
-      int pos = Utils.findMatchingClosingBrace("hello(1,2,3,(4+5),6)",6);
-      assert("findMatchingBrace 1:", pos == 19);
-      pos = Utils.findMatchingClosingBrace("hello(\")1\",2,3,(4+5),6)", 6);
-      assert("findMatchingBrace 1:", pos == 22);
-    }
-
-    private void testTranslateFilter()
-    {
-      string expr = "(SpeciesMan == \"BBAR\") &&  (indexOf(SpeciesAuto,\"?\") >= 0)";
-      string res = DataBase.translateFilterExpressionToMySQL(expr);
-      assert("testTranslateFilter, 1", res == "(SpeciesMan = 'BBAR') AND  (INSTR(SpeciesAuto,'?') > 0)");
-      expr = "(indexOf(SpeciesAuto,\"?\") < 0) && (SpeciesMan == \"BBAR\")";
-      res = DataBase.translateFilterExpressionToMySQL(expr);
-      assert("testTranslateFilter, 2", res == "(INSTR(SpeciesAuto,'?') = 0) AND (SpeciesMan = 'BBAR')");
-      expr = "(RecTime > \"0d25-04-22T18:00:02\") && (RecTime < \"0d25-04-23T06:10:00\")";
-      res = DataBase.translateFilterExpressionToMySQL(expr);
-      assert("testTranslateFilter, 3", res == "(RecTime > '2025-04-22 18:00:02') AND (RecTime < '2025-04-23 06:10:00')");
-    }
-
     private void testActivityDiagr()
     {
       string bmpName = "F:\bat\bmptest.bmp";
@@ -1155,43 +772,6 @@ namespace BatInspector
       crawlDir(startDir,0,"", "");
     }
 
-    public void testGeoCalc()
-    {
-      double lat = 52.3;
-      double lon = 8.2;
-      double dist = 100;
-      double[] box = Utils.getGeoBoundingBox(lat, lon, dist);
-
-      double diff = Utils.calcDist(box[0], box[1], box[2], box[3]);
-      assert("testGeoCalc 1", (diff - 283) < 0.1);
-
-      bool ok = Utils.isNear(lat, lon, lat + 0.001, lon + 0.001, 150);
-      assert("testGeoCalc 2", ok);
-      ok = Utils.isNear(lat, lon, lat + 0.001, lon + 0.001, 30);
-      assert("testGeoCalc 3", ok == false);
-      Expression exp = new Expression(null);
-      MthdListScript mthdListScript = new MthdListScript("");
-      exp.addMethodList(mthdListScript);
-      AnyType di = exp.parse($"calcDistance({box[0].ToString(CultureInfo.InvariantCulture)},{box[1].ToString(CultureInfo.InvariantCulture)},{box[2].ToString(CultureInfo.InvariantCulture)},{box[3].ToString(CultureInfo.InvariantCulture)})");
-      diff = di.getFloat();
-      assert("testGeoCalc 4", di.getType() == AnyType.tType.RT_FLOAT);
-      assert("testGeoCalc 4", (diff - 283) < 0.1);
-
-      dist = 300;
-      di = exp.parse($"isNear({box[0].ToString(CultureInfo.InvariantCulture)},{box[1].ToString(CultureInfo.InvariantCulture)},{box[2].ToString(CultureInfo.InvariantCulture)},{box[3].ToString(CultureInfo.InvariantCulture)}, {dist})");
-      assert("testGeoCalc 5", di.getType() == AnyType.tType.RT_BOOL);
-      assert("testGeoCalc 5", di.getBool() == true);
-
-      dist = 200;
-      di = exp.parse($"isNear({box[0].ToString(CultureInfo.InvariantCulture)},{box[1].ToString(CultureInfo.InvariantCulture)},{box[2].ToString(CultureInfo.InvariantCulture)},{box[3].ToString(CultureInfo.InvariantCulture)}, {dist})");
-      assert("testGeoCalc 6", di.getType() == AnyType.tType.RT_BOOL);
-      assert("testGeoCalc 6", di.getBool() == false);
-
-      string e = "isNear(Latitude,Longitude,52.334,8.123,200)";
-      string res = DataBase.translateFilterExpressionToMySQL(e);
-      
-    }
-
     private void testMySql()
     {
       string prjPath = "F:\\bat\\2025\\D\\DA\\GehabornerHof1\\20250703_BAT";
@@ -1267,24 +847,6 @@ namespace BatInspector
       }
     }
 
-    private void testGetDateFromFilename()
-    {
-      string name1 = "BLA_20250512_225803.wav";
-      DateTime t = PrjMetaData.getDateTimeFromFileName(name1);
-      assert($"date {name1}", t == new DateTime(2025, 5, 12, 22, 58, 03));
-      string name2 = "BLA-20250612_125803.wav";
-      t = PrjMetaData.getDateTimeFromFileName(name2);
-      assert($"date {name2}", t == new DateTime(2025, 6, 12, 12, 58, 03));
-      string name3 = "BLA-BLA-20240613_025803.wav";
-      t = PrjMetaData.getDateTimeFromFileName(name3);
-      assert($"date {name3}", t == new DateTime(2024, 6, 13, 2, 58, 03));
-      string name4 = "B1 - N - 20211213_095008.wav";
-      t = PrjMetaData.getDateTimeFromFileName(name4);
-      assert($"date {name4}", t == new DateTime(2021, 12, 13, 9, 50, 08));
-      string name5 = "20210413_115008.wav";
-      t = PrjMetaData.getDateTimeFromFileName(name5);
-      assert($"date {name5}", t == new DateTime(2021, 04, 13, 11, 50, 08));
-    }
 
     private void testCheckSpecies()
     {

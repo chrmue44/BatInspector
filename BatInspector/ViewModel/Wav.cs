@@ -303,18 +303,17 @@ namespace BatInspector
       ChunkSize = (UInt32)WaveData.Length * 2;
     }
 
+    /// <param name="leftBuffer">samples</param>
+    /// <param name="idxStart">index of the first sample</param>
+    /// <param name="idxEnd">index of the last sample (included)</param>
     public void AddSampleData(short[] leftBuffer, int idxStart, int idxEnd)
     {
-      WaveData = new short[idxEnd - idxStart + 2];
       if (idxEnd >= leftBuffer.Length)
         idxEnd = leftBuffer.Length - 1;
 
-      int bufferOffset = 0;
-      for (int index = idxStart; index < idxEnd; index++)
-      {
-        WaveData[bufferOffset] = (leftBuffer[index]);
-        bufferOffset++;
-      }
+      int size = Math.Max(0, idxEnd - idxStart + 1);
+      WaveData = new short[size];
+      Array.Copy(leftBuffer, idxStart, WaveData, 0, size);
       ChunkSize = (UInt32)WaveData.Length * 2;
     }
   }

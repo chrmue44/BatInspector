@@ -1605,45 +1605,62 @@ namespace BatInspector
 
 
 
+    /// <summary>
+    /// split a wav file into parts of equal length, the original file is deleted afterwards.
+    /// The last part contains the remaining samples.
+    /// </summary>
+    /// <param name="fName">full name of the wav file</param>
+    /// <param name="size">length of a part [s]</param>
+    /// <returns>names of the created files, null in case of an error (original file is kept)</returns>
     private static string[]? splitWav(string fName, double size)
     {
+      const int MIN_REST = 1024;   // a shorter rest [samples] is added to the last part
       WavFile wav = new WavFile();
-      string[]? retVal = null;
+      List<string> names = new List<string>();
       try
       {
-        wav.readFile(fName);
-        double len = wav.AudioSamples.Length / wav.FormatChunk.Frequency / size;
-        int cnt = (int)len;
-        if ((double)cnt < len)
+        if (wav.readFile(fName) != 0)
+          return null;
+        int sampleRate = (int)wav.FormatChunk.Frequency;
+        int sampleCnt = wav.AudioSamples.Length;
+        int partLen = (int)(sampleRate * size);
+        int cnt = sampleCnt / partLen;
+        if ((sampleCnt - cnt * partLen) > MIN_REST)
           cnt++;
-        retVal = new string[cnt];
         if (cnt <= 1)
-        {
-          retVal[0] = fName;
-          return retVal;
-        }
+          return new string[] { fName };
+
         for (int i = 0; i < cnt; i++)
         {
-          int iStart = (int)((double)i * wav.FormatChunk.Frequency * size);
-          int iEnd = iStart + (int)((double)wav.FormatChunk.Frequency * size) - 1;
-          if (iEnd > (wav.AudioSamples.Length - 1))
-            iEnd = wav.AudioSamples.Length - 1;
+          int iStart = i * partLen;
+          int iEnd = (i == (cnt - 1)) ? sampleCnt - 1 : iStart + partLen - 1;
           short[] samples = new short[iEnd - iStart + 1];
-          Array.Copy(wav.AudioSamples, iStart, samples, 0, iEnd - iStart + 1);
+          Array.Copy(wav.AudioSamples, iStart, samples, 0, samples.Length);
           WavFile newWav = new WavFile();
-          newWav.createFile((int)wav.FormatChunk.Frequency, 0, samples.Length - 1, samples);
+          newWav.createFile(sampleRate, 0, samples.Length - 1, samples);
           string name = Path.GetDirectoryName(fName) + "/" +
                         Path.GetFileNameWithoutExtension(fName) + "_" + i.ToString("D3") + Path.GetExtension(fName);
-          newWav.saveFileAs(name);
-          retVal[i] = name;
+          names.Add(name);
+          if (newWav.saveFileAs(name) != 0)
+            throw new IOException("could not write file " + name);
         }
         File.Delete(fName);
+        return names.ToArray();
       }
       catch (Exception ex)
       {
         DebugLog.log("Error splitting wav file: " + fName + ":" + ex.ToString(), enLogType.ERROR);
+        // keep the original file and remove incomplete parts
+        if (File.Exists(fName))
+        {
+          foreach (string name in names)
+          {
+            if (File.Exists(name))
+              File.Delete(name);
+          }
+        }
       }
-      return retVal;
+      return null;
     }
 
 

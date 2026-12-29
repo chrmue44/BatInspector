@@ -2,6 +2,8 @@
 - AI model GermanBats 1.0: improved for MBRA, MBEC, PAUR, PAUS, RHIP, ESER and SOC_PPIP
 - integration of social calls in BatInspector
 - new Command AdjustJsonIds
+- test suite in xUnit project added
+- bugfixes: a lot of small errors found with test suite
 
 #V1.0.0.0   12.12.26
 fixes:

@@ -8,14 +8,11 @@
 
 using BatInspector.Controls;
 using BatInspector.Forms;
-using BatInspector.Properties;
 using libParser;
 using libScripter;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Windows.Documents;
 using System.Xml.Serialization;
 
 namespace BatInspector

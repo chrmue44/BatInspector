@@ -155,13 +155,21 @@ namespace BatInspectorTests
       new double[] { -1, 20, 30, 33, 34, 40, 50 }
     };
 
-    static bool isUnique(string species, double[] p, enCallChar callChar, enYesNoProperty myotisKink)
+    static void setParameter(CallData call, int idx, double val)
     {
-      CallData call = new CallData(p[0], p[1], p[2], p[3], p[4], p[5], callChar);
-      call.HasMyotisKink = myotisKink;
-      call.HasKneeClearly = enYesNoProperty.YES;
-      call.HasUpwardHookAtEnd = enYesNoProperty.YES;
-      call.IsUniformFormFreqInt = enYesNoProperty.YES;
+      switch (idx)
+      {
+        case 0: call.FreqStart = val; break;
+        case 1: call.FreqEnd = val; break;
+        case 2: call.FreqChar = val; break;
+        case 3: call.Duration = val; break;
+        case 4: call.CallInterval = val; break;
+        case 5: call.FreqMk = val; break;
+      }
+    }
+
+    static bool isUnique(string species, CallData call)
+    {
       string info = "";
       return BatInfo.checkUniqueness(species, call, ref info);
     }
@@ -170,61 +178,79 @@ namespace BatInspectorTests
     /// search a combination that is unambiguous although parameter 'idx' is unknown, but not
     /// unambiguous for at least one real value of this parameter
     /// </summary>
+    /// <param name="call">is reused for all combinations, because creating millions of objects is slow</param>
     /// <returns>description of the combination, empty string if there is none</returns>
-    static string findDependencyOnUnknown(string species, int idx, enCallChar callChar, enYesNoProperty myotisKink,
-                                          double[] pars, int pos = 0)
+    static string findDependencyOnUnknown(string species, int idx, CallData call, int pos = 0)
     {
       if (pos == idx)
-        return findDependencyOnUnknown(species, idx, callChar, myotisKink, pars, pos + 1);
-      if (pos < pars.Length)
+        return findDependencyOnUnknown(species, idx, call, pos + 1);
+      if (pos < PAR_VALUES.Length)
       {
         foreach (double val in PAR_VALUES[pos])
         {
-          pars[pos] = val;
-          string res = findDependencyOnUnknown(species, idx, callChar, myotisKink, pars, pos + 1);
+          setParameter(call, pos, val);
+          string res = findDependencyOnUnknown(species, idx, call, pos + 1);
           if (res != "")
             return res;
         }
         return "";
       }
 
-      pars[idx] = -1;
-      if (!isUnique(species, pars, callChar, myotisKink))
+      setParameter(call, idx, -1);
+      if (!isUnique(species, call))
         return "";
       foreach (double val in PAR_VALUES[idx])
       {
-        pars[idx] = val;
-        if (!isUnique(species, pars, callChar, myotisKink))
+        setParameter(call, idx, val);
+        if (!isUnique(species, call))
         {
-          pars[idx] = -1;
+          setParameter(call, idx, -1);
+          double[] pars = { call.FreqStart, call.FreqEnd, call.FreqChar, call.Duration, call.CallInterval, call.FreqMk };
           string values = string.Join(", ", PAR_NAMES.Select((name, i) => name + "=" + pars[i]));
-          return $"{species}: unambiguous although {PAR_NAMES[idx]} is unknown and needed: {callChar}, Myotis kink: {myotisKink}, {values}\n";
+          return $"{species}: unambiguous although {PAR_NAMES[idx]} is unknown and needed: {call.CallCharacteristic}, Myotis kink: {call.HasMyotisKink}, {values}\n";
         }
       }
       return "";
+    }
+
+    /// <summary>
+    /// check all parameters of one species
+    /// </summary>
+    /// <returns>one example per parameter, empty string if everything is ok</returns>
+    static string findDependenciesOnUnknown(string species)
+    {
+      string errors = "";
+      for (int idx = 0; idx < PAR_NAMES.Length; idx++)
+      {
+        string res = "";
+        foreach (enCallChar callChar in Enum.GetValues<enCallChar>())
+        {
+          foreach (enYesNoProperty kink in Enum.GetValues<enYesNoProperty>())
+          {
+            if (res == "")
+            {
+              CallData call = new CallData(-1, -1, -1, -1, -1, -1, callChar);
+              call.HasMyotisKink = kink;
+              call.HasKneeClearly = enYesNoProperty.YES;
+              call.HasUpwardHookAtEnd = enYesNoProperty.YES;
+              call.IsUniformFormFreqInt = enYesNoProperty.YES;
+              res = findDependencyOnUnknown(species, idx, call);
+            }
+          }
+        }
+        errors += res;
+      }
+      return errors;
     }
 
     // checks all species in batinfo.json, therefore also new ones
     [Fact]
     public void noRuleDependsOnUnknownValues()
     {
-      string errors = "";
-      foreach (SpeciesInfos species in App.Model.SpeciesInfos)
-      {
-        for (int idx = 0; idx < PAR_NAMES.Length; idx++)
-        {
-          string res = "";
-          foreach (enCallChar callChar in Enum.GetValues<enCallChar>())
-          {
-            foreach (enYesNoProperty kink in Enum.GetValues<enYesNoProperty>())
-            {
-              if (res == "")
-                res = findDependencyOnUnknown(species.Abbreviation, idx, callChar, kink, new double[PAR_NAMES.Length]);
-            }
-          }
-          errors += res;   // one example per species and parameter is sufficient
-        }
-      }
+      string[] species = App.Model.SpeciesInfos.Select(s => s.Abbreviation).ToArray();
+      Assert.NotEmpty(species);
+      // the rules do not use any global state, therefore the species can be checked in parallel
+      string errors = string.Concat(species.AsParallel().AsOrdered().Select(findDependenciesOnUnknown));
       Assert.True(errors == "", errors);
     }
   }

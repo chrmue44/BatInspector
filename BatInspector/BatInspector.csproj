@@ -277,6 +277,11 @@
     </None>
   </ItemGroup>
 
+	<!-- access to internal classes for the unit tests -->
+	<ItemGroup>
+		<InternalsVisibleTo Include="BatInspector.Tests" />
+	</ItemGroup>
+
 	<Target Name="PreBuild" BeforeTargets="PreBuildEvent">
 	  <Exec Command="&quot;$(ProjectDir)Properties\gen_rsc.bat&quot; &quot;$(ProjectDir)&quot;" />
 	</Target>

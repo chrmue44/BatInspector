@@ -206,7 +206,7 @@ namespace BatInspector
           int pos = name.ToLower().IndexOf(".wav.json");
           string fName = name.Substring(0, pos);
           fName += "_" + i.ToString("000") + ".wav.json";
-          file.id = fName + i.ToString("000") + "wav";
+          file.id = Path.GetFileNameWithoutExtension(fName);   // name of the wav file
           file.saveAs(fName);
         }
         if (File.Exists(name) && removeOriginal)

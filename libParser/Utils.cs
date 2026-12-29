@@ -140,9 +140,10 @@ namespace libParser
           }
           else
           {
-            if (overWrite && (file != dest))
-              File.Delete(dest);
-            File.Move(file, dest);
+            if (copy || overWrite)
+              File.Move(file, dest, true);
+            else if (file != dest)
+              DebugLog.log($"file not moved, because it already exists: {dest}, source file is kept: {file}", enLogType.WARNING);
           }
         }
         else
@@ -335,45 +336,24 @@ namespace libParser
     }
     
     /// <summary>
-    // The main function that checks if  
-    // two given strings match. The first string  
-    // may contain wildcard characters 
-    // https://www.geeksforgeeks.org/wildcard-character-matching/
+    /// check if a name matches a pattern
     /// </summary>
-    /// <param name="pattern"></param>
-    /// <param name="name"></param>
-    /// <returns></returns>
+    /// <param name="pattern">may contain wildcards: '*' any number of characters (also none), '?' exactly one character</param>
+    /// <param name="name">name to check</param>
+    /// <returns>true if the complete name matches</returns>
     public static bool matchPattern(string pattern, string name)
     {
+      if (pattern.Length == 0)
+        return name.Length == 0;
 
-      // If we reach at the end of both strings,  
-      // we are done 
-      if (pattern.Length == 0 && name.Length == 0)
-        return true;
-
-      // Make sure that the characters after '*'  
-      // are present in second string.  
-      // This function assumes that the first 
-      // string will not contain two consecutive '*' 
-      if (pattern.Length > 1 && pattern[0] == '*' &&
-                                name.Length == 0)
-        return false;
-
-      // If the first string contains '?',  
-      // or current characters of both strings match 
-      if ((pattern.Length > 1 && pattern[0] == '?') ||
-          (pattern.Length != 0 && name.Length != 0 &&
-           pattern[0] == name[0]))
-        return matchPattern(pattern.Substring(1),
-                     name.Substring(1));
-
-      // If there is *, then there are two possibilities 
-      // a) We consider current character of second string 
-      // b) We ignore current character of second string. 
-      if (pattern.Length > 0 && pattern[0] == '*')
+      // '*' either stands for no (further) character or for the first character of the name
+      if (pattern[0] == '*')
         return matchPattern(pattern.Substring(1), name) ||
-               matchPattern(pattern, name.Substring(1));
-      return false;
+               ((name.Length > 0) && matchPattern(pattern, name.Substring(1)));
+
+      return (name.Length > 0) &&
+             ((pattern[0] == '?') || (pattern[0] == name[0])) &&
+             matchPattern(pattern.Substring(1), name.Substring(1));
     }
 
     /// <summary>
@@ -514,30 +494,26 @@ namespace libParser
       return locurl;
     }
 
-    public static string LatitudeToString(double lat) 
+    public static string LatitudeToString(double lat)
     {
-      double n = Math.Truncate(Math.Abs(lat));
-      string retVal = n.ToString() + "° ";
-      double m = (Math.Abs(lat) - n) * 60;
-      retVal += m.ToString("0.####", CultureInfo.InvariantCulture);
-      if (lat >= 0)
-        retVal += " N";
-      else
-        retVal += " S";
-      return retVal;
+      return degreesToString(lat) + ((lat >= 0) ? " N" : " S");
     }
 
     public static string LongitudeToString(double lon)
     {
-      double e = Math.Truncate(Math.Abs(lon));
-      string retVal = e.ToString() + "° ";
-      double m = (Math.Abs(lon) - e) * 60;
-      retVal += m.ToString("0.####", CultureInfo.InvariantCulture);
-      if (lon >= 0)
-        retVal += " E";
-      else
-        retVal += " W";
-      return retVal;
+      return degreesToString(lon) + ((lon >= 0) ? " E" : " W");
+    }
+
+    /// <summary>
+    /// convert angle to degrees and minutes (without sign)
+    /// </summary>
+    private static string degreesToString(double val)
+    {
+      // round first, otherwise the minutes could be displayed as 60
+      double minutes = Math.Round(Math.Abs(val) * 60, 4);
+      double deg = Math.Floor(minutes / 60);
+      return deg.ToString(CultureInfo.InvariantCulture) + "° " +
+             (minutes - deg * 60).ToString("0.####", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -550,15 +526,7 @@ namespace libParser
     /// <returns></returns>
     public static bool overLap(double t1Min, double t1Max, double t2Min, double t2Max)
     {
-      if ((t1Min > t2Min) && (t1Min < t2Max))
-        return true;
-      if ((t2Min > t1Min) && (t2Min < t1Max))
-        return true;
-      if ((t2Max > t1Min) && (t2Max < t1Max))
-        return true;
-      if ((t1Max > t2Min) && (t1Max < t2Max))
-        return true;
-      return false;
+      return (t1Min < t2Max) && (t2Min < t1Max);
     }
 
     public static string left(string s, int len)

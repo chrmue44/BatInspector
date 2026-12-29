@@ -89,13 +89,16 @@ namespace BatInspector
           DebugLog.setLogDelegate(logConsole, null, null, AppParams.LogDataPath);
           int ret = CmdLine.main(_args);
           DebugLog.save();
-          System.Environment.Exit(0);
+          System.Environment.Exit(ret);
         }
       }
       catch (Exception ex)
       {
         DebugLog.log(ex.ToString(), enLogType.ERROR);
         DebugLog.save();
+        // command line mode: there is no window, the process would never end
+        if (e.Args.Length > 0)
+          System.Environment.Exit(1);
       }
     }
 

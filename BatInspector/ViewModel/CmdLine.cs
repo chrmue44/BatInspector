@@ -29,7 +29,13 @@ namespace BatInspector
           Console.WriteLine(versionStr);
           break;
         case "--crypt":
-          ExportPlatforms.genKeyFile(args[1]);
+          if (args.Length > 1)
+            retVal = ExportPlatforms.genKeyFile(args[1]);
+          else
+          {
+            Console.WriteLine("usage: --crypt <file with API keys>");
+            retVal = 1;
+          }
           break;
         default:
           Console.WriteLine("unkonwn option: " + args[0]);

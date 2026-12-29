@@ -6,7 +6,9 @@
  *              Licence:  CC BY-NC 4.0 
  ********************************************************************************/
 using libParser;
+using System.Text.RegularExpressions;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 
@@ -214,10 +216,67 @@ namespace BatInspector
       retVal.Temparature =  getFieldAsString("Temperature Ext");
       retVal.Humidity = getFieldAsString("Humidity");
       retVal.GPS.Position = getFieldAsString("Loc Position");
-      retVal.DateTime = getFieldAsString("Timestamp");
+      retVal.DateTime = toLocalTimeString(getFieldAsString("Timestamp"));
       return retVal;
     }
 
+
+    /// <summary>
+    /// convert a Guano time stamp to the format used in the info files (local time, without time zone and decimals)
+    /// </summary>
+    /// <returns>empty string if the time stamp is missing or invalid</returns>
+    private static string toLocalTimeString(string timestamp)
+    {
+      Match m = Regex.Match(timestamp, @"^(\d{4}-\d\d-\d\d)[T ]?(\d\d:\d\d:\d\d)(\.\d+)?\s*(.*)$");
+      if (!m.Success || !DateTime.TryParseExact(m.Groups[1].Value + "T" + m.Groups[2].Value, ElekonInfoFile.DATE_FORMAT,
+                                                CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime t))
+      {
+        if (timestamp != "")
+          DebugLog.log($"unknown format of Guano time stamp: '{timestamp}'", enLogType.ERROR);
+        return "";
+      }
+      // with an offset (e.g. +02:00) the time is already the local time at the recording site
+      if (m.Groups[4].Value == "Z")
+        t = DateTime.SpecifyKind(t, DateTimeKind.Utc).ToLocalTime();
+      return t.ToString(ElekonInfoFile.DATE_FORMAT, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// replace the position in the Guano data of a wav file. Audio data and all other chunks remain unchanged.
+    /// Files without Guano data or without position are not modified.
+    /// </summary>
+    /// <param name="wavName">full name of the wav file</param>
+    /// <param name="position">position, e.g. "49.123 8.123"</param>
+    public static void replacePosition(string wavName, string position)
+    {
+      byte[] file = File.ReadAllBytes(wavName);
+      int pos = 12;
+      while (pos <= file.Length - 8)
+      {
+        string id = Encoding.ASCII.GetString(file, pos, 4);
+        long end = (long)pos + 8 + BitConverter.ToUInt32(file, pos + 4);
+        if (end > file.Length)
+          break;
+        if (id == "guan")
+        {
+          string text = Encoding.UTF8.GetString(file, pos + 8, (int)end - pos - 8);
+          string newText = Regex.Replace(text, @"^Loc Position\s*:[^\r\n]*", "Loc Position:" + position, RegexOptions.Multiline);
+          if (newText != text)
+          {
+            byte[] data = Encoding.UTF8.GetBytes(newText);
+            List<byte> bytes = new List<byte>(file.Take(pos + 4));
+            bytes.AddRange(BitConverter.GetBytes((UInt32)data.Length));
+            bytes.AddRange(data);
+            bytes.AddRange(file.Skip((int)end));
+            byte[] newFile = bytes.ToArray();
+            BitConverter.GetBytes((UInt32)(newFile.Length - 8)).CopyTo(newFile, 4);
+            File.WriteAllBytes(wavName, newFile);
+          }
+          break;
+        }
+        pos = (int)end;
+      }
+    }
 
     private double getFieldAsDouble(string fieldName, string nameSpace = "")
     {
@@ -396,6 +455,55 @@ namespace BatInspector
       Array.Copy(wav.Guano._data, _data, wav.Guano._data.Length);
       ChunkId = wav.Guano.ChunkId;
       ChunkSize = wav.Guano.ChunkSize;
+    }
+
+    /// <summary>
+    /// adapt time stamp and length if the file is a part of a longer recording.
+    /// All other fields (also unknown ones) remain unchanged.
+    /// </summary>
+    /// <param name="offset">start of the part within the recording [s]</param>
+    /// <param name="duration">length of the part [s]</param>
+    public void adjustToPart(double offset, double duration)
+    {
+      string[] lines = Encoding.UTF8.GetString(_data).Split('\n');
+      for (int i = 0; i < lines.Length; i++)
+      {
+        int pos = lines[i].IndexOf(':');
+        if (pos < 0)
+          continue;
+        string name = lines[i].Substring(0, pos).Trim();
+        string value = lines[i].Substring(pos + 1).Trim();
+        if (name == "Timestamp")
+          lines[i] = "Timestamp:" + shiftTimestamp(value, offset);
+        else if (name == "Length")
+          lines[i] = "Length:" + duration.ToString("0.###", CultureInfo.InvariantCulture);
+      }
+      _data = Encoding.UTF8.GetBytes(string.Join("\n", lines));
+      ChunkSize = (UInt32)_data.Length;
+      parse(_data);
+    }
+
+    /// <summary>
+    /// add an offset to a time stamp. The number of decimals and the time zone (if present) are preserved
+    /// </summary>
+    private static string shiftTimestamp(string timestamp, double offset)
+    {
+      Match m = Regex.Match(timestamp, @"^(\d{4}-\d\d-\d\d)([T ])(\d\d:\d\d:\d\d)(\.\d{1,7})?(.*)$");
+      if (!m.Success || !DateTime.TryParseExact(m.Groups[1].Value + "T" + m.Groups[3].Value, "yyyy-MM-ddTHH:mm:ss",
+                                                CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime t))
+      {
+        DebugLog.log($"unknown format of Guano time stamp: '{timestamp}'", enLogType.ERROR);
+        return timestamp;
+      }
+      string fraction = m.Groups[4].Value;
+      if (fraction != "")
+        t = t.AddSeconds(double.Parse("0" + fraction, CultureInfo.InvariantCulture));
+      t = t.AddSeconds(offset);
+      string retVal = t.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + m.Groups[2].Value +
+                      t.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+      if (fraction != "")
+        retVal += t.ToString("." + new string('f', fraction.Length - 1), CultureInfo.InvariantCulture);
+      return retVal + m.Groups[5].Value;
     }
 
     public void createMetaData(BatRecord rec, int timeExpFactor = 1)

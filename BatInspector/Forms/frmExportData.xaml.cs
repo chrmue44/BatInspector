@@ -123,17 +123,34 @@ namespace BatInspector.Forms
             if (ok)
             {
               rep = await App.Model.Export.upload(expName, true);
+              bool uploadOk = (rep != null) && (rep.Rejected.Count == 0);
               if (rep != null)
               {
+                foreach (RejectedEntry w in rep.Rejected)
+                  DebugLog.log($"{w}", enLogType.ERROR);
                 foreach (PublishResult r in rep.Results)
                 {
-                  DebugLog.log($"Upload to iNaturalist: {r.TaxonName}, Status: {r.Status}", enLogType.INFO);
+                  if ((r.Status == PublishStatus.SkippedUnresolvedTaxon) || (r.Status == PublishStatus.Failed))
+                  {
+                    uploadOk = false;
+                    DebugLog.log($"{r}", enLogType.ERROR);
+                  }
+                  else
+                    DebugLog.log($"Upload to iNaturalist: {r.TaxonName}, Status: {r.Status}", enLogType.INFO);
                 }
               }
-              await App.MainWin.showMsg(MyResources.frmExportData_iNatExportSuccess, MyResources.msgInformation, MessageBoxButton.OK, MessageBoxImage.Information);
+              if (uploadOk)
+                await App.MainWin.showMsg(MyResources.frmExportData_iNatExportSuccess, MyResources.msgInformation, MessageBoxButton.OK, MessageBoxImage.Information);
+              else
+                await App.MainWin.showMsg(MyResources.frmExportData_iNatExportFailed, MyResources.Error, MessageBoxButton.OK, MessageBoxImage.Error);
             }
             this.Close();
           }
+        }
+        else
+        {
+          await App.MainWin.showMsg(MyResources.frmExportData_iNatCheckFailed, MyResources.Error, MessageBoxButton.OK, MessageBoxImage.Error);
+          this.Activate();
         }
         enableButtons(true);
       }

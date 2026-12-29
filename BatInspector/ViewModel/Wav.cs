@@ -634,7 +634,7 @@ namespace BatInspector
         WavFile splitWav = new WavFile();
         splitWav.createFile(sampleRate, idxStart, idxEnd, wav.AudioSamples);
         if (wav.Guano != null)
-          splitWav.addGuanoMetaData(wav);
+          splitWav.addGuanoMetaData(wav, (double)idxStart / sampleRate, (double)(idxEnd - idxStart + 1) / sampleRate);
         string fName = Path.Combine(Path.GetDirectoryName(name) ?? "", Path.GetFileNameWithoutExtension(name) + "_" + i.ToString("000") + AppParams.EXT_WAV);
         if (splitWav.saveFileAs(fName) != 0)
           retVal = 3;
@@ -689,6 +689,18 @@ namespace BatInspector
       if (_guano == null)
         _guano = new Guano();
       _guano.createMetaData(rec, timeExpFactor);
+    }
+
+    /// <summary>
+    /// copy the Guano data of a recording to a part of this recording
+    /// </summary>
+    /// <param name="wav">original recording</param>
+    /// <param name="offset">start of the part within the recording [s]</param>
+    /// <param name="duration">length of the part [s]</param>
+    public void addGuanoMetaData(WavFile wav, double offset, double duration)
+    {
+      addGuanoMetaData(wav);
+      _guano!.adjustToPart(offset, duration);
     }
 
     public void addGuanoMetaData(WavFile wav)

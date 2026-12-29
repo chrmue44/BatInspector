@@ -2491,6 +2491,24 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The data check on iNaturalist failed, nothing was uploaded. See log window for details. ähnelt.
+        /// </summary>
+        public static string frmExportData_iNatCheckFailed {
+            get {
+                return ResourceManager.GetString("frmExportData_iNatCheckFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The upload to iNaturalist failed or is incomplete, see log window for details. Please check on iNaturalist which observations have already been uploaded before you try again. ähnelt.
+        /// </summary>
+        public static string frmExportData_iNatExportFailed {
+            get {
+                return ResourceManager.GetString("frmExportData_iNatExportFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Data exported successfully to iNaturalist! ähnelt.
         /// </summary>
         public static string frmExportData_iNatExportSuccess {

@@ -37,6 +37,9 @@
     <None Include="..\BatInspector\dat\batinfo.json" Link="TestData\dat\batinfo.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BatInspector\dat\BatSpeciesRegions.json" Link="TestData\dat\BatSpeciesRegions.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BatInspector\dat\default_model_params.xml" Link="TestData\dat\default_model_params.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TestData\20140908\JB-_gps.txt" Link="TestData\20140908\JB-_gps.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TestData\Peter\PTG01_Summary.txt" Link="TestData\Peter\PTG01_Summary.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TestData\20220906\bd2\report_BatDetect2_GermanBats.pth.tar.csv" Link="TestData\20220906\report_BatDetect2_GermanBats.pth.tar.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

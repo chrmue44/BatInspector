@@ -945,7 +945,7 @@ namespace BatInspector
               item.Longitude = lon;
             }
           }
-          bool ok = double.TryParse(Utils.removeNonNumerics(rec.Temparature,true), NumberStyles.Any, CultureInfo.InvariantCulture, out double temp);
+          bool ok = double.TryParse(Utils.removeNonNumerics(rec.Temparature, true, true), NumberStyles.Any, CultureInfo.InvariantCulture, out double temp);
           if (ok)
             item.Temperature = temp;
           ok = double.TryParse(Utils.removeNonNumerics(rec.Humidity, true), NumberStyles.Any, CultureInfo.InvariantCulture, out double humid);
@@ -1271,7 +1271,7 @@ namespace BatInspector
 
     private void ProcessSubDir(enModel model, DirectoryInfo subDir)
     {
-      string reportFile = Project.containsReport(subDir, model, _modelParams, out string summaryName);
+      string reportFile = Project.containsReport(subDir, model, _modelParams!, out string summaryName);
       if (reportFile != "")
       {
         Csv csv = new Csv();

@@ -46,29 +46,20 @@ namespace BatInspector
         new TestRun(testFft, false),
         new TestRun(testDenoising, false),
         new TestRun(testActivityDiagr, false),
-        new TestRun(testLocfileTxt, true),
         new TestRun(testSimCall, false),
         new TestRun(testReportModelBatdetect2, false),
         new TestRun(updateSummaries, false),
         new TestRun(() => adjustTimesInReport("F:/bat/2023/20230408_4_SW"), false),
         new TestRun(() => testCreatePrjInfoFiles("F:/bat/2023/20230408_4_SW", 49.7670333333333, 8.63353333333333), false),
         new TestRun(() => testQuery(), false),
-        new TestRun(testEffVal, true),
         new TestRun(calcNoiseLevel, false),
-        new TestRun(testRulerTicks, true),
-        new TestRun(testRemoveSection, true),
-        new TestRun(testCheckSpecAtLocation, true),
         new TestRun(testSplitWavs, false),
-        new TestRun(testCalcSnr, true),
         new TestRun(testCreatePngCpp, false),
-        new TestRun(testCheckSpecies, true),
         new TestRun(testGuano, false),
         new TestRun(testElekonBra, false),
-        new TestRun(testAirAbsorbtion, true),
         new TestRun(testMySql, false),
         new TestRun(testFlacImport, false),
         new TestRun(testCreateMicSpectrumFromNoiseFile, false),
-        new TestRun(testCryptKey, true),
         new TestRun(() => testSoundEditApplyFreqResponse("20250428_210228", 1.0), false),
         new TestRun(() => testSoundEditApplyFreqResponse("20250428_210836", 1.0), false),
         new TestRun(() => testSoundEditApplyFreqResponse("20250428_noise", 1.0), false),
@@ -365,117 +356,6 @@ namespace BatInspector
     }
 
 
-    private void testCalcSnr()
-    {
-      WavFile w = new WavFile();
-      string prjDir = "F:\\prj\\BatInspector\\TestData\\20220906";
-      string file = "20220906_0005.wav";
-      w.readFile(Path.Combine(prjDir, "Records", file));
-      string report = Path.Combine(prjDir, "bd2", "report_BatDetect2_GermanBats.pth.tar.csv");
-      Analysis a = new Analysis(false, enModel.BAT_DETECT2);
-      a.read(report, App.Model.DefaultModelParams, enMetaData.XML);
-      AnalysisFile? f = a.find(file);
-      assert("open test data", f != null);
-
-      if (f != null)
-      {
-        double tStart = f.Calls[0].getDouble(Cols.START_TIME);
-        double tEnd = tStart + f.Calls[0].getDouble(Cols.DURATION) / 1000;
-        double snr = w.calcSnr(tStart, tEnd);
-        assert("SNR call 1", Math.Abs(snr - 15.905) < 0.1);
-
-        tStart = f!.Calls[9].getDouble(Cols.START_TIME);
-        tEnd = tStart + f.Calls[7].getDouble(Cols.DURATION) / 1000;
-        snr = w.calcSnr(tStart, tEnd);
-        assert("SNR call 8", Math.Abs(snr - 3.1) < 0.1);
-      }
-    }
-
-    private void testRemoveSection()
-    {
-      SoundEdit s = new SoundEdit(1, 100);
-      double[] samples = new double[100];
-      for (int i = 0; i < samples.Length; i++)
-      {
-        samples[i] = 0.01 * i;
-      }
-      s.copySamples(samples);
-      s.removeSection(10, 20);
-      assert("Length", s.Samples.Length == 90);
-      assert("sample[11]", s.Samples[11] == 0.21);
-      assert("Last sample", s.Samples[89] == 0.99);
-    }
-
-    private void testEffVal()
-    {
-      WavFile w = new WavFile();
-      w.createSineWave(1000, 384000, 0.5, 0.2);
-      double v = w.calcEffVoltage();
-      assert("effective voltage" , (v - Math.Sqrt(2)/4) < 0.0001);
-      w.createSineWave(1000, 384000, 0, 0.2);
-      v = w.calcEffVoltage(0, 1, false);
-      assert("effective voltage", (v - 0.2 ) < 0.0001);
-    }
-
-    private void testRulerTicks()
-    {
-      RulerData ruler = new RulerData();
-      ruler.setRange(0, 191);
-      double[] ticks = GraphHelper.createTicks(9, ruler.Min, ruler.Max);
-      ruler.setRange(20, 170);
-      double[] ticks1 = GraphHelper.createTicks(9, ruler.Min, ruler.Max);
-      ruler.setRange(47, 67);
-      double[] ticks2 = GraphHelper.createTicks(9, ruler.Min, ruler.Max);
-      ruler.setRange(67, 126);
-      double[] ticks3 = GraphHelper.createTicks(9, ruler.Min, ruler.Max);
-    }
-
-
-    private void testLocfileTxt()
-    {
-
-      if (AppParams.Inst.LocFileSettings == null)
-        AppParams.Inst.LocFileSettings = new LocFileSettings();
-    
-      // test search for file name  
-      LocFileSettings lo = new LocFileSettings(AppParams.Inst.LocFileSettings);
-      AppParams.Inst.LocFileSettings.ColFilename = 0;
-      AppParams.Inst.LocFileSettings.Mode = enLocFileMode.FILE_NAME;
-      AppParams.Inst.LocFileSettings.ColNS = 1;
-      AppParams.Inst.LocFileSettings.ColLatitude = 1;
-      AppParams.Inst.LocFileSettings.ColWE = 2;
-      AppParams.Inst.LocFileSettings.ColLongititude = 2;
-      AppParams.Inst.LocFileSettings.ColTime = 0;
-      AppParams.Inst.LocFileSettings.Delimiter = '\t';
-
-      string fName = "F:\\prj\\BatInspector\\TestData\\20140908\\JB-_gps.txt";
-      LocFileTxt l = LocFileTxt.read(fName, AppParams.Inst.LocFileSettings);
-      double[] pos = l.getPosition("JB-___20140908_222847.wav", DateTime.Now);
-      assert("check latitude TXT, FileMode",Math.Abs(pos[0] - 49.76643) < 0.00001);
-      assert("check longitude TXT, FileMode", Math.Abs(pos[1] - 8.63371) < 0.00001);
-
-      // test search for date time
-      Expression exp = new Expression(null);
-      MthdListScript mthdListScript = new MthdListScript("");
-      exp.addMethodList(mthdListScript);
-      exp.parse("setTxtLocfilePars(0,2,4,1,3,5,0,1,\",\")");
-      fName = "F:\\prj\\BatInspector\\TestData\\Peter\\PTG01_Summary.txt";
-      l = LocFileTxt.read(fName, AppParams.Inst.LocFileSettings);
-      
-      DateTime tTest = DateTime.Parse("2024/04/22 01:18:30");
-      pos = l.getPosition("", tTest);
-      AppParams.Inst.LocFileSettings = lo;
-      assert("check latitude TXT, TimeMode", Math.Abs(pos[0] - 51.605) < 0.00001);
-      assert("check longitude TXT, TimeMode", Math.Abs(pos[1] + 3.005) < 0.00001);
-      
-      tTest = DateTime.Parse("2024/04/22 01:30:00");
-      pos = l.getPosition("", tTest);
-      assert("check latitude TXT, TimeMode", Math.Abs(pos[0] - 49.000) < 0.00001);
-      assert("check longitude TXT, TimeMode", Math.Abs(pos[1] - 8.1000) < 0.00001);
-
-      AppParams.Inst.LocFileSettings = lo;
-
-    }
 
     private void calcNoiseLevel()
     {
@@ -575,40 +455,6 @@ namespace BatInspector
       }
     }
 
-
-    struct stSpecLoc
-    {
-      public string Species;
-      public double Lat;
-      public double Lon;
-      public bool Occurs;
-
-      public stSpecLoc(string species, double lat, double lon, bool occurs)
-      {
-        Species = species; 
-        Lat = lat; 
-        Lon = lon; 
-        Occurs = occurs;
-      }
-    }
-
-    private void testCheckSpecAtLocation()
-    {
-      List<stSpecLoc> tests = new List<stSpecLoc>();
-      tests.Add(new stSpecLoc("BBAR", 49.849, 8.66, true));  //DA-DI
-      tests.Add(new stSpecLoc("RFER", 49.849, 8.66, false)); // DA-DI
-      tests.Add(new stSpecLoc("RFER", 49.483, 9.640, true));  // Germany
-      tests.Add(new stSpecLoc("RFER", 61.523, 8.718, false));  // Norway
-      tests.Add(new stSpecLoc("ENIL", 61.523, 8.718, true));  // Norway
-      tests.Add(new stSpecLoc("MDAU", 51.71, -1.348, true));    //GB
-      tests.Add(new stSpecLoc("MMYO", 51.71, -1.348, false));    //GB
-
-
-      foreach (stSpecLoc s in tests)
-      {
-        assert("occorsAtLocation() fails", s.Occurs == App.Model.Regions.occursAtLocation(s.Species, s.Lat, s.Lon));
-      }
-    }
 
 
     private void testActivityDiagr()
@@ -848,110 +694,6 @@ namespace BatInspector
     }
 
 
-    private void testCheckSpecies()
-    {
-      double lat = 49.5;
-      double lon = 8.3;
-
-      CallData c = new CallData(83.0, 27.0, -1, 3, -1, 42, enCallChar.FM);
-      string[] possibleSpecies;
-      c.HasMyotisKink = enYesNoProperty.YES;
-      FlowDocument doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      string res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("MDAU", (res.IndexOf("MDAU") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(35, 31, -1, 3.4, -1, -1, enCallChar.FM);
-      c.HasCallTypeAandB = enYesNoProperty.YES;
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("BBARA", (res.IndexOf("BBAR") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(44, 31, -1, 5, -1, -1, enCallChar.FM);
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("BBARB", (res.IndexOf("BBAR") >= 0));
-
-      c = new CallData(122,42,-1,3.5, -1, 47, enCallChar.FM);
-      c.HasMyotisKink = enYesNoProperty.YES;
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("MALC", (res.IndexOf("MALC") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(152, 40, -1, 2.5, 120, -1, enCallChar.FM);
-      c.HasMyotisKink = enYesNoProperty.NO;
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("MEMA", (res.IndexOf("MEMA") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(115, 24, -1, 3, 120, -1, enCallChar.FM);
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("MMYO1", (res.IndexOf("MMYO") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(102, 23.2, -1, 4.8, 120, 27, enCallChar.FM);
-      c.HasMyotisKink = enYesNoProperty.YES;
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("MMYO2", (res.IndexOf("MMYO") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(25, 20, 20, 15, -1, -1, enCallChar.QCF);
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("NNOC", (res.IndexOf("NNOC") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(27, 24, 24, 15, -1, -1, enCallChar.QCF);
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("NLEI", (res.IndexOf("NLEI") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(-1, -1, 51, 10, -1, -1, enCallChar.FM_QCF);
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("PPIP1", (res.IndexOf("PPIP") >= 0) && (res.IndexOf("PPYG") >= 0));
-
-      c = new CallData(-1, -1, 48, 10, -1, -1, enCallChar.FM_QCF);
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("PPIP2", (res.IndexOf("PPIP") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(-1, -1, 53.5, 10, -1, -1, enCallChar.FM_QCF);
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("PPYG", (res.IndexOf("PPYG") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-      c = new CallData(55,-1,-1, 5, -1, 22, enCallChar.FM);
-      c.HasMyotisKink = enYesNoProperty.YES;
-      c.IsUniformFormFreqInt = enYesNoProperty.YES;
-      c.HasStrongHarmonic = enYesNoProperty.YES;
-      doc = BatInfo.checkBatSpecies(c, App.Model.SpeciesInfos, lat, lon, true, true, false, null, out possibleSpecies);
-      res = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-      assert("Plecotus", (res.IndexOf("PAUR") >= 0) && (res.IndexOf(MyResources.Unambiguous) >= 0));
-
-    }
-
-
-    void testCryptKey()
-    {
-      ExportPlatforms.getiNaturalistApiKeys(out string clientId, out string clientSecret);
-      string configFile = AppParams.INATURALIST_API_KEYS;
-      ExportPlatforms.genKeyFile(configFile);
-      string? key = ExportPlatforms.getKey();
-      string test1 = "ABCD123";
-      string dec1 = "";
-      if (key != null)
-      {
-        string enc1 = ExportPlatforms.Encrypt(test1, key);
-        dec1 = ExportPlatforms.Decrypt(enc1, key);
-      }
-      assert("encryption test 1", dec1 == test1);
-
-      string[] lines = File.ReadAllLines(AppParams.API_KEYS_CRYPT);
-      if (key != null)
-      {
-        string a = ExportPlatforms.Decrypt(lines[0], key);
-        string b = ExportPlatforms.Decrypt(lines[1], key);
-      }
-    }
 
 
     void testGuano()
@@ -999,16 +741,6 @@ namespace BatInspector
           assert("guano, position", (it != null) && (it.Value == rec.GPS.Position));
         }
       }  
-    }
-
-    void testAirAbsorbtion()
-    {
-      double a1 = AirAbsorbtion.damping(1000, 288, 50);
-      assert("testAirAbsorption 1",Math.Abs(a1 - 0.0042050292665746867) < 1e-8);
-      double a2 = AirAbsorbtion.damping(10000, 288, 50);
-      assert("testAirAbsorption 2", Math.Abs(a2 - 0.19325955269665906) < 1e-8);
-      double a3 = AirAbsorbtion.damping(100000, 288, 50);
-      assert("testAirAbsorption 3", Math.Abs(a3 - 2.6666182395460405) < 1e-8);
     }
 
     void testFlacImport()

@@ -49,10 +49,64 @@ namespace BatInspector
           break;
 
         case enMetaData.GUANO:
-          retVal = guano!.getMetaData();
+          retVal = (guano != null) ? guano.getMetaData() : new BatRecord();
+          addMissingValues(retVal, wavName);
           break;
       }
       return retVal;
+    }
+
+    /// <summary>
+    /// fill values which are missing in the Guano data with the values from the XML info file (if present)
+    /// </summary>
+    /// <param name="rec">data read from Guano</param>
+    /// <param name="wavName">full name of the wav file</param>
+    private static void addMissingValues(BatRecord rec, string wavName)
+    {
+      string infoFileName = wavName.ToLower().Replace(AppParams.EXT_WAV, AppParams.EXT_INFO);
+      if (!File.Exists(infoFileName))
+        return;
+      BatRecord xml = ElekonInfoFile.read(infoFileName);
+      rec.FileName = firstValid(rec.FileName, xml.FileName);
+      rec.DateTime = firstValid(rec.DateTime, xml.DateTime);
+      rec.SN = firstValid(rec.SN, xml.SN);
+      rec.Firmware = firstValid(rec.Firmware, xml.Firmware);
+      rec.Samplerate = firstValid(rec.Samplerate, xml.Samplerate);
+      rec.Gain = firstValid(rec.Gain, xml.Gain);
+      rec.InputFilter = firstValid(rec.InputFilter, xml.InputFilter);
+      rec.Duration = firstValid(rec.Duration, xml.Duration);
+      rec.PeakValue = firstValid(rec.PeakValue, xml.PeakValue);
+      rec.Temparature = firstValid(rec.Temparature, xml.Temparature);
+      rec.Humidity = firstValid(rec.Humidity, xml.Humidity);
+      rec.Trigger.TriggerType = firstValid(rec.Trigger.TriggerType, xml.Trigger.TriggerType);
+      rec.Trigger.Level = firstValid(rec.Trigger.Level, xml.Trigger.Level);
+      rec.Trigger.EventLength = firstValid(rec.Trigger.EventLength, xml.Trigger.EventLength);
+      rec.Trigger.Filter = firstValid(rec.Trigger.Filter, xml.Trigger.Filter);
+      rec.Trigger.Frequency = firstValid(rec.Trigger.Frequency, xml.Trigger.Frequency);
+
+      // recorders without GPS fix write the position 0.0 0.0
+      parsePosition(rec, out double lat, out double lon);
+      if ((lat == 0.0) && (lon == 0.0))
+        rec.GPS.Position = xml.GPS.Position;
+    }
+
+    private static string firstValid(string? val1, string? val2)
+    {
+      return !string.IsNullOrEmpty(val1) ? val1 : (val2 ?? "");
+    }
+
+    /// <summary>
+    /// copy the positions from the XML info files to the Guano data of the wav files
+    /// </summary>
+    /// <param name="wavDir">full path of directory containing wavs and xmls</param>
+    public static void copyLocationsToGuano(string wavDir)
+    {
+      foreach (string wavName in Directory.GetFiles(wavDir, "*" + AppParams.EXT_WAV))
+      {
+        string position = retrieveMetaData(wavName, enMetaData.XML).GPS.Position;
+        if (!string.IsNullOrEmpty(position))
+          Guano.replacePosition(wavName, position);
+      }
     }
 
     public static BatRecord retrieveMetaData(Project prj, string wavName)
@@ -89,6 +143,7 @@ namespace BatInspector
             w.readFile(fullWavPath);
             if (w.Guano != null)
               r = w.Guano.getMetaData();
+            addMissingValues(r, fullWavPath);
           }
           break;
       }
@@ -474,6 +529,9 @@ namespace BatInspector
           }
         }
       }
+      // e.g. 2025-05-10T22:59:50 (format in the XML info files)
+      if (retVal == DateTime.MinValue)
+        retVal = AnyType.getDate(datStr);
       return retVal;
     }
 

@@ -909,10 +909,12 @@ namespace BatInspector
         string destDir = Path.Combine(dest, d.Name);
         isPrjDir = (Project.containsProject(d, out bool zipped) != "");
         if (isPrjDir)
-          Project.backup(srcDir, destDir);
+        {
+          Task t = Project.backup(srcDir, destDir);
+        }
         else
         {
-          if(!Directory.Exists(destDir))
+          if (!Directory.Exists(destDir))
             Directory.CreateDirectory(destDir);
           backup(srcDir, destDir);
         }

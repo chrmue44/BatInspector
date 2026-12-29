@@ -950,7 +950,13 @@ namespace BatInspector
                 doc.addText(listGenus[0], true);
               else
               {
-                if ((listGenus.Find(x => x == "Nyctalus") != null) || ((listGenus.Find(x => x == "Eptesicus") != null)))
+                if (
+                     ((listGenus.Find(x => x == "Nyctalus") != null) || 
+                     (listGenus.Find(x => x == "Eptesicus") != null)) &&
+                     (listGenus.Find(x => x == "Myotis") == null) &&
+                     (listGenus.Find(x => x == "Vespertilio") == null) &&
+                     (listGenus.Find(x => x == "Barbastella") == null)
+                    )
                   doc.addText("Nyctaloid", true);
                 else
                   doc.addText("?");
@@ -1188,7 +1194,7 @@ namespace BatInspector
 
 
 
-    static bool checkUniqueness(string spec, CallData d, ref string addInfo)
+    internal static bool checkUniqueness(string spec, CallData d, ref string addInfo)
     {
       bool retVal = false;
       switch (spec)
@@ -1237,7 +1243,7 @@ namespace BatInspector
             bool ok2 = (
                        (d.CallCharacteristic == enCallChar.FM_QCF) &&
                        (d.CallInterval >= 100.0) && (d.CallInterval <= 300.0) &&
-                       (d.FreqEnd <= 26.0) &&
+                       (d.FreqEnd >= 21.0) && (d.FreqEnd <= 26.0) &&
                        (d.HasUpwardHookAtEnd == enYesNoProperty.YES)
                      );
             if (ok2)
@@ -1250,12 +1256,14 @@ namespace BatInspector
           {
             bool ok1 = (
                        (d.CallCharacteristic == enCallChar.QCF) &&
+                       (d.FreqChar >= 30.0) &&
                        (d.FreqChar <= 34.0)
                      );
             if (ok1)
               addInfo += "{QCF & Fc <= 34 kHz}";
             bool ok2 = (
                        (d.CallCharacteristic == enCallChar.FM_QCF) &&
+                       (d.FreqChar >= 31.0) &&
                        (d.FreqChar <= 35.0)
                      );
             if (ok2)
@@ -1270,7 +1278,7 @@ namespace BatInspector
                        (d.Duration >= 1.5) && (d.Duration <= 3.5) &&
                        (d.FreqStart > 140.0) &&
                        (d.HasMyotisKink == enYesNoProperty.NO) &&
-                       (d.FreqEnd <= 36.0)
+                       (d.FreqEnd > 19.0) && (d.FreqEnd <= 36.0)
                      );
             if (ok1)
               addInfo += "{(1.5 ms < D < 3.5 ms) & Fstart > 140 kHz & no mk & Fend <= 36 kHz}";
@@ -1291,6 +1299,7 @@ namespace BatInspector
                        (d.Duration >= 1.5) && (d.Duration <= 3.5) &&
                        (d.HasMyotisKink == enYesNoProperty.YES) &&
                        (d.FreqMk >= 36.0) && (d.FreqMk <= 44) &&
+                       (d.FreqEnd > 19.0) &&
                        ((d.FreqStart > 100.0) || ((d.FreqStart - d.FreqEnd) > 75.0)) &&
                        (d.HasKneeClearly == enYesNoProperty.YES)
                      );
@@ -1309,7 +1318,7 @@ namespace BatInspector
           break;
 
         case "MALC":
-          retVal = (d.FreqStart < 123.0) && (d.FreqMk > 45) && (d.FreqEnd > 40.0);
+          retVal = (d.FreqStart >= 88.0) && (d.FreqStart < 123.0) && (d.FreqMk > 45) && (d.FreqEnd > 40.0);
           if (retVal)
             addInfo += "{Fstart < 123 kHz & Fmk > 45 kHz & Fend > 40 kHz}";
           break;
@@ -1317,9 +1326,10 @@ namespace BatInspector
         case "MDAS":
           {
             bool ok1 = (
-                       (d.Duration <= 3.5) &&
+                       (d.Duration > 0.0) && (d.Duration <= 3.5) &&
                        (d.HasMyotisKink == enYesNoProperty.YES) &&
-                       (d.FreqMk < 35.0) &&
+                       (d.FreqMk >= 32.0) && (d.FreqMk < 35.0) &&
+                       (d.FreqStart > 0) && (d.FreqEnd > 0) &&
                        (((d.FreqStart - d.FreqEnd) <= 65.0) || (d.FreqStart < 90.0))
                      );
             if (ok1)
@@ -1327,7 +1337,8 @@ namespace BatInspector
             bool ok2 = (
                        (d.Duration > 3.5) && (d.Duration < 6.0) &&
                        (d.HasMyotisKink == enYesNoProperty.YES) &&
-                       (d.FreqMk < 33.0) && (d.FreqStart < 103.0)
+                       (d.FreqMk >= 28.0) && (d.FreqMk < 33.0) &&
+                       (d.FreqStart > 37.0) && (d.FreqStart < 103.0)
                      );
             if (ok2)
               addInfo += "{calld > 3.5 ms & has mk & Fmk < 33 kHz & Fstart < 103.0 kHz}";
@@ -1338,6 +1349,7 @@ namespace BatInspector
         case "MDAU":
           retVal = (d.HasMyotisKink == enYesNoProperty.YES) &&
                    (d.FreqMk > 36.0) &&
+                   (d.FreqStart > 0) && (d.FreqEnd > 0) &&
                    (((d.FreqStart - d.FreqEnd) <= 66.0) || (d.FreqStart < 90.0));
           if (retVal)
             addInfo += "{has mk & bw <= 66 kHz & Fstart < 90 kHz}";
@@ -1347,7 +1359,7 @@ namespace BatInspector
           retVal =
           (
             (d.HasMyotisKink == enYesNoProperty.NO) &&
-            (d.Duration < 3.5) &&
+            (d.Duration > 0) && (d.Duration < 3.5) &&
             (d.FreqStart > 150.0)
           );
           if (retVal)
@@ -1366,35 +1378,52 @@ namespace BatInspector
             bool ok1 = (
               ((d.HasMyotisKink == enYesNoProperty.NO) || (d.HasMyotisKink == enYesNoProperty.DONT_CARE)) &&
               (d.Duration >= 2.5) && (d.Duration <= 3.5) &&
-              (d.FreqStart < 120.0) && (d.FreqEnd > 23.0)
+              (d.FreqStart >= 90.0) && (d.FreqStart < 120.0) && (d.FreqEnd > 23.0)
             );
             if (ok1)
               addInfo += "{has mk & (2.5 ms < D < 3.5 ms) & Fstart < 120 kHz & Fend > 23 kHz}";
             bool ok2 = (
-              (d.IsConvex == enYesNoProperty.YES) &&
-              (d.Duration > 3.5) && (d.Duration <= 6.0)
+              (d.HasMyotisKink == enYesNoProperty.NO) &&
+              (d.Duration > 3.5) && (d.Duration <= 4.0) &&
+              (d.FreqEnd > 23.0)
             );
             if (ok2)
-              addInfo += "{is convex & (3.5 ms < D < 6 ms)}";
+              addInfo += "{has no Mk & (3.5 ms < D < 4 ms) & Fend > 23 kHz}"; 
             bool ok3 = (
-              (d.IsConvex == enYesNoProperty.NO) &&
+              (d.HasMyotisKink == enYesNoProperty.YES) &&
               (d.Duration > 3.5) && (d.Duration <= 6.0) &&
-              (d.FreqStart > 120.0) &&
-              (d.FreqEnd < 16.0)
+              (d.FreqMk > 10.0) && (d.FreqMk < 34.0) &&
+              (d.FreqEnd > 10.0) && (d.FreqEnd < 20.0)
             );
             if (ok3)
-              addInfo += "{not convex & (3.5 ms < D < 6 ms) & Fstart > 120 kHz & Fend < 16 kHz}";
-            bool ok4 =
+              addInfo += "{has Mk & (3.5 ms < D < 6 ms) & Fend < 20 kHz & Fmk < 34 kHz}";
+            bool ok4 = (
+              (d.HasMyotisKink == enYesNoProperty.YES) &&
+              (d.Duration > 3.5) && (d.Duration <= 6.0) &&
+              (d.FreqMk > 10.0) && (d.FreqMk < 28.0) &&
+              (d.FreqEnd > 10.0) && (d.FreqEnd < 21.0)
+            );
+            if (ok4)
+              addInfo += "{has Mk & (3.5 ms < D < 6 ms) & Fend < 21 kHz & Fmk < 28 kHz}";
+            bool ok5 = (
+              (d.HasMyotisKink == enYesNoProperty.YES) &&
+              (d.Duration > 3.5) && (d.Duration <= 6.0) &&
+              (d.FreqEnd > 10.0) && (d.FreqEnd < 23.0) &&
+              (d.FreqStart <= 102.0) && (d.FreqStart >= 70.0)
+            );
+            if (ok5)
+              addInfo += "{has Mk & (3.5 ms < D < 6 ms) & Fend < 23 kHz & Fstart < 102 kHz}";
+            bool ok6 =
             (
               (d.Duration > 6.0) && (d.Duration <= 8.0) &&
               (
                 (d.FreqStart > 120.0) ||
-                (d.FreqEnd < 17.0)
+                (d.FreqEnd > 0.0) && (d.FreqEnd < 17.0)
               )
             );
-            if (ok4)
+            if (ok6)
               addInfo += "{(6 ms < D < 8 ms) & Fstart > 120 kHz & Fend > 17 kHz}";
-            retVal = ok1 || ok2 || ok3 || ok4;
+            retVal = ok1 || ok2 || ok3 || ok4 || ok5 || ok6;
           }
           break;
 
@@ -1402,20 +1431,21 @@ namespace BatInspector
           retVal =
           (
             (d.HasMyotisKink == enYesNoProperty.NO) &&
-            (d.FreqStart > 120.0) && (d.FreqEnd <= 20.0)
+            (d.FreqStart > 120.0) &&
+            (d.FreqEnd > 0.0) && (d.FreqEnd <= 20.0)
           );
           if (retVal)
             addInfo += "{has mk & Fstart > 120 kHz & Fend < 20 kHz}";
           break;
 
         case "NLEI":
-          retVal = (d.FreqChar > 23.0) && (d.CallCharacteristic == enCallChar.QCF);
+          retVal = (d.FreqChar > 23.0) && (d.FreqChar <= 27.0) && (d.CallCharacteristic == enCallChar.QCF);
           if (retVal)
             addInfo += "{QCF & Fc > 23 kHz}";
           break;
 
         case "NNOC":
-          retVal = d.FreqChar < 21.0;
+          retVal = (d.FreqChar >= 16.0) && (d.FreqChar < 21.0);
           if (retVal)
             addInfo += "{Fc < 21 kHz}";
           break;
@@ -1479,7 +1509,7 @@ namespace BatInspector
               addInfo += "{QCF & Fc > 51 kHz}";
             bool ok2 = (
               (d.CallCharacteristic == enCallChar.FM_QCF) &&
-            (d.Duration < 4.0) &&
+            (d.Duration > 0.0) && (d.Duration < 4.0) &&
             (d.FreqChar > 55.0)
           );
             if (ok2)

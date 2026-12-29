@@ -22,6 +22,10 @@ namespace BatInspector
   public class ExportPlatforms
   {
 
+    /// <summary>
+    /// get the key to encrypt the API keys. It is generated from doc/*DE.pdf in the current directory.
+    /// </summary>
+    /// <returns>key or null if no key could be generated</returns>
     public static string? getKey()
     {
       [DllImport("libTools.dll", CallingConvention = CallingConvention.Cdecl)]
@@ -32,6 +36,12 @@ namespace BatInspector
       IntPtr ptr = retrieveKey();
       string? retVal = Marshal.PtrToStringAnsi(ptr);
       freeString(ptr);
+      // the DLL returns an empty string if the file is missing. Never use it as key!
+      if (string.IsNullOrEmpty(retVal))
+      {
+        DebugLog.log($"no encryption key available, file 'doc/*DE.pdf' missing in directory '{Directory.GetCurrentDirectory()}'", enLogType.ERROR);
+        return null;
+      }
       return retVal;
 
     }
@@ -109,6 +119,11 @@ namespace BatInspector
           DebugLog.log("starting data check on iNaturalist, this may take a while...", enLogType.INFO);
 
         ExportPlatforms.getiNaturalistApiKeys(out string clientId, out string clientSecret);
+        if ((clientId == "") || (clientSecret == ""))
+        {
+          DebugLog.log("export to iNaturalist not possible, API keys are not available", enLogType.ERROR);
+          return null;
+        }
         
 
         INaturalistOptions options = new INaturalistOptions { ClientId = clientId, ClientSecret = clientSecret };

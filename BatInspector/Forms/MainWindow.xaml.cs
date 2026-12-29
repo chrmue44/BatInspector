@@ -131,8 +131,6 @@ namespace BatInspector.Forms
       _ctlLog.setup(App.Model.executeCmd, false);
       populateToolsMenu();
 #if DEBUG
-      Tests tests = new Tests();
-      tests.exec(false);
       _switchTabToPrj = true;
 #endif
       DebugLog.log(versionStr + " started", enLogType.DEBUG);
@@ -354,7 +352,6 @@ namespace BatInspector.Forms
       TreeViewItem item = (TreeViewItem)e.Source;
       DirectoryInfo? expandedDir = null;
       bool isProject = false;
-      bool isZipped = false;
       if (item.Tag is DirectoryInfo)
         expandedDir = (item.Tag as DirectoryInfo);
       try

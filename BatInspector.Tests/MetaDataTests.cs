@@ -99,5 +99,46 @@ namespace BatInspectorTests
       Assert.True(thread.Join(5000), "endless loop in filter: " + filter);
       return res;
     }
+
+    [Theory]
+    [InlineData("2025-05-10T22:59:50", "2025-05-10 22:59")]
+    [InlineData("25-05-10T22:59:50", "2025-05-10 22:59")]
+    [InlineData("10.05.2025 22:59:50", "2025-05-10 22:59")]
+    [InlineData("", "0001-01-01 00:00")]
+    [InlineData("unknown", "0001-01-01 00:00")]
+    public void parseDate(string dateStr, string expected)
+    {
+      Assert.Equal(expected, PrjMetaData.parseDate(dateStr).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+    }
+
+    // BirdNET: 48 weeks per year, 4 per month, -1: ignore
+    [Theory]
+    [InlineData("2025-01-01T06:00:00", 1)]
+    [InlineData("2025-01-31T06:00:00", 4)]
+    [InlineData("2025-02-01T06:00:00", 5)]
+    [InlineData("2025-05-07T06:00:00", 17)]
+    [InlineData("2025-05-08T06:00:00", 18)]
+    [InlineData("2025-12-31T06:00:00", 48)]
+    [InlineData("", -1)]
+    public void birdnetWeek(string dateTime, int expected)
+    {
+      BatRecord rec = new BatRecord { DateTime = dateTime };
+      ModelBirdnet.getLocationAndWeek(rec, out _, out _, out int week);
+      Assert.Equal(expected, week);
+    }
+
+    [Theory]
+    [InlineData("49.123 8.5", "49.123", "8.5")]
+    [InlineData("-33.5 151.2", "-33.5", "151.2")]
+    [InlineData("0.000000 0.000000", "-1", "-1")]   // no GPS fix
+    [InlineData("", "-1", "-1")]
+    public void birdnetLocation(string position, string expectedLat, string expectedLon)
+    {
+      BatRecord rec = new BatRecord();
+      rec.GPS.Position = position;
+      ModelBirdnet.getLocationAndWeek(rec, out string lat, out string lon, out _);
+      Assert.Equal(expectedLat, lat);
+      Assert.Equal(expectedLon, lon);
+    }
   }
 }

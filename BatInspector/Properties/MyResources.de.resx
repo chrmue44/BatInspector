@@ -2130,6 +2130,12 @@
   <data name="frmExportData_iNatExportSuccess" xml:space="preserve">
     <value>Daten wurden erfolgreich zu iNaturalist exportiert!</value>
   </data>
+  <data name="frmExportData_iNatExportFailed" xml:space="preserve">
+    <value>Der Upload zu iNaturalist ist fehlgeschlagen oder unvollständig, Details im Log-Fenster. Bitte vor einem neuen Versuch auf iNaturalist prüfen, welche Beobachtungen bereits hochgeladen wurden.</value>
+  </data>
+  <data name="frmExportData_iNatCheckFailed" xml:space="preserve">
+    <value>Die Datenprüfung bei iNaturalist ist fehlgeschlagen, es wurde nichts hochgeladen. Details im Log-Fenster.</value>
+  </data>
   <data name="SetDescExePDF" xml:space="preserve">
     <value>Pfad zu PDF-Viewer, um PDF-Dateien anzuzeigen</value>
   </data>

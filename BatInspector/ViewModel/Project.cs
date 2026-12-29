@@ -1080,9 +1080,6 @@ namespace BatInspector
           DirectoryInfo dir = new DirectoryInfo(fullDir);
           DebugLog.log($"creating project... at {t.Elapsed}", enLogType.INFO);
           prj.fillFromDirectory(dir, info.WavSubDir, info.Notes, info.Location);
-          prj.CreatedBy = info.Creator;
-          prj._batExplorerPrj = new BatExplorerProjectFile("wavs", prj.Records.ToList<PrjRecord>());
-          prj._batExplorerPrj.MetaData = info.MetaData == enMetaData.GUANO ? "Guano" : "Xml";
           // copy location files is present
           DebugLog.log($"copy location files... at {t.Elapsed}", enLogType.INFO);
           string[] gpxFiles = Directory.GetFiles(info.SrcDir, "*.gpx");
@@ -1100,6 +1097,8 @@ namespace BatInspector
           }
 
           PrjMetaData.replaceLocations(info, wavDir, t);
+          if (info.OverwriteLocation && (info.MetaData == enMetaData.GUANO))
+            PrjMetaData.copyLocationsToGuano(wavDir);
 
           splitFiles(prj, info);
         }
@@ -1130,6 +1129,10 @@ namespace BatInspector
       string prjWavDir = Path.Combine(prj.PrjDir, prj.WavSubDir);
       splitFiles(prjWavDir, info);
       prj.fillFromDirectory(new DirectoryInfo(prj.PrjDir), prj.WavSubDir, info.Notes, info.Location);
+      // fillFromDirectory() creates new project data, therefore set these values at the end
+      prj.CreatedBy = info.Creator;
+      prj._batExplorerPrj!.MetaData = info.MetaData == enMetaData.GUANO ? "Guano" : "Xml";
+      prj.writePrjFile();
     }
 
     private static void splitFiles(string prjWavDir, PrjInfo info)
@@ -1638,6 +1641,8 @@ namespace BatInspector
           Array.Copy(wav.AudioSamples, iStart, samples, 0, samples.Length);
           WavFile newWav = new WavFile();
           newWav.createFile(sampleRate, 0, samples.Length - 1, samples);
+          if (wav.Guano != null)
+            newWav.addGuanoMetaData(wav, (double)iStart / sampleRate, (double)samples.Length / sampleRate);
           string name = Path.GetDirectoryName(fName) + "/" +
                         Path.GetFileNameWithoutExtension(fName) + "_" + i.ToString("D3") + Path.GetExtension(fName);
           names.Add(name);

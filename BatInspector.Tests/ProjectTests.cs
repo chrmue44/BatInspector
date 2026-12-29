@@ -210,5 +210,98 @@ namespace BatInspectorTests
       // nothing may be lost
       Assert.Equal(samples, allSamples.ToArray());
     }
+
+    [Fact]
+    public void guanoDataIsKeptInSplitFiles()
+    {
+      const int SAMPLE_RATE = 48000;
+      string name = Path.Combine(_splitDir, "20250510_225950.wav");
+      WavFile wav = new WavFile();
+      wav.createFile(SAMPLE_RATE, 0, 6 * SAMPLE_RATE - 1, new short[6 * SAMPLE_RATE]);
+      wav.saveFileAs(name);
+      GuanoHelper.append(name, "GUANO|Version:1.0\nTimestamp:2025-05-10T22:59:57\nLoc Position:49.5 8.6\nHumidity:71.5\n");
+
+      PrjInfo info = createInfo();
+      info.SrcDir = _splitDir;
+      info.MaxFileLenSec = 5;
+      Assert.True(createPrj(info));
+
+      string part = Path.Combine(_dstDir, "Test", AppParams.DIR_WAVS, "20250510_225950_001.wav");
+      BatRecord rec = PrjMetaData.retrieveMetaData(part, enMetaData.GUANO);
+      Assert.Equal("2025-05-10T23:00:02", rec.DateTime);
+      Assert.Equal("49.5 8.6", rec.GPS.Position);
+      Assert.Equal("71.5", rec.Humidity);
+    }
+
+    /// <summary>
+    /// create a project from a single file with Guano data and read it
+    /// </summary>
+    Project createGuanoPrj(PrjInfo info, string guano)
+    {
+      string name = Path.Combine(_splitDir, "20250510_225950.wav");
+      WavFile wav = new WavFile();
+      wav.createFile(48000, 0, 47999, new short[48000]);
+      wav.saveFileAs(name);
+      GuanoHelper.append(name, guano);
+      info.SrcDir = _splitDir;
+      Assert.True(createPrj(info));
+      Project prj = new Project(false, App.Model.DefaultModelParams[0], 1, AppParams.DIR_WAVS);
+      prj.readPrjFile(Path.Combine(_dstDir, "Test"));
+      Assert.True(prj.Ok);
+      return prj;
+    }
+
+    [Theory]
+    [InlineData(enMetaData.XML)]
+    [InlineData(enMetaData.GUANO)]
+    public void creatorAndMetaDataAreSaved(enMetaData metaData)
+    {
+      PrjInfo info = createInfo();
+      info.Creator = "Chris";
+      info.MetaData = metaData;
+      Project prj = createGuanoPrj(info, "GUANO|Version:1.0\n");
+      Assert.Equal("Chris", prj.CreatedBy);
+      Assert.Equal(metaData, prj.MetaData);
+      Assert.Equal(info.Notes, prj.Notes);
+      Assert.Equal(info.Location, prj.Location);
+    }
+
+    [Theory]
+    [InlineData("", "49.123 8.123")]                               // from XML
+    [InlineData("Loc Position:0.000000 0.000000\n", "49.123 8.123")]   // no GPS fix
+    [InlineData("Loc Position:50.5 9.25\n", "50.5 9.25")]
+    public void missingGuanoValuesAreReadFromXml(string guanoPosition, string expected)
+    {
+      PrjInfo info = createInfo();
+      info.MetaData = enMetaData.GUANO;
+      info.RecorderId = "SN01";
+      Project prj = createGuanoPrj(info, "GUANO|Version:1.0\nTimestamp:2026-07-10T21:30:01+02:00\n" + guanoPosition + "Humidity:71.5\n");
+
+      BatRecord rec = PrjMetaData.retrieveMetaData(prj, "20250510_225950.wav");
+      Assert.Equal(expected, rec.GPS.Position);
+      Assert.Equal("2026-07-10T21:30:01", rec.DateTime);   // without time zone
+      Assert.Equal("71.5", rec.Humidity);
+      Assert.Equal("SN01", rec.SN);
+      Assert.Equal("48000 Hz", rec.Samplerate);
+    }
+
+    [Fact]
+    public void overwrittenLocationIsUsedInGuanoPrj()
+    {
+      PrjInfo info = createInfo();
+      info.MetaData = enMetaData.GUANO;
+      info.OverwriteLocation = true;
+      Project prj = createGuanoPrj(info, "GUANO|Version:1.0\nLoc Position:50.5 9.25\nMake:Müller\n");
+
+      BatRecord rec = PrjMetaData.retrieveMetaData(prj, "20250510_225950.wav");
+      Assert.Equal("49.123 8.123", rec.GPS.Position);
+      string wavName = Path.Combine(_dstDir, "Test", AppParams.DIR_WAVS, "20250510_225950.wav");
+      Assert.Equal("GUANO|Version:1.0\nLoc Position:49.123 8.123\nMake:Müller\n", GuanoHelper.read(wavName));
+      WavFile wav = new WavFile();
+      Assert.Equal(0, wav.readFile(wavName));
+      Assert.Equal(48000, wav.AudioSamples.Length);
+      // the source file must not be changed
+      Assert.Contains("Loc Position:50.5 9.25", GuanoHelper.read(Path.Combine(_splitDir, "20250510_225950.wav")));
+    }
   }
 }

@@ -257,25 +257,40 @@ namespace BatInspector
     }
 
 
-    private void getInfos(string wavDir, out string lat, out string lon, out int week, enMetaData metaData)
+    private static void getInfos(string wavDir, out string lat, out string lon, out int week, enMetaData metaData)
     {
-      lat = "";
-      lon = "";
-      week = 0;
+      BatRecord info = new BatRecord();
       DirectoryInfo dir = new DirectoryInfo(wavDir);
       FileInfo[] files = dir.GetFiles("*.wav");
       if (files.Length > 0)
+        info = PrjMetaData.retrieveMetaData(files[0].FullName, metaData);
+      getLocationAndWeek(info, out lat, out lon, out week);
+    }
+
+    /// <summary>
+    /// get location and week in the format needed by BirdNET. Unknown values are set to -1, that means
+    /// 'ignore' for BirdNET. They must not be empty, otherwise the following arguments of run.bat are shifted.
+    /// </summary>
+    public static void getLocationAndWeek(BatRecord info, out string lat, out string lon, out int week)
+    {
+      lat = "-1";
+      lon = "-1";
+      PrjMetaData.parsePosition(info, out double dLat, out double dLon);
+      if ((dLat != 0.0) || (dLon != 0.0))
       {
-        BatRecord info = PrjMetaData.retrieveMetaData(files[0].FullName, metaData);
-        string[] pos = info.GPS.Position.Split(' ');
-        if (pos.Length > 1)
-        {
-          lat = pos[0];
-          lon = pos[1];
-        }
-        DateTime t = PrjMetaData.parseDate(info.DateTime);
-        week = 1 + (t.Month - 1) * 4 + t.Day / 7;
+        lat = dLat.ToString(CultureInfo.InvariantCulture);
+        lon = dLon.ToString(CultureInfo.InvariantCulture);
       }
+
+      // BirdNET uses a year with 48 weeks: 4 weeks per month
+      DateTime t = PrjMetaData.parseDate(info.DateTime);
+      if (t == DateTime.MinValue)
+      {
+        week = -1;
+        DebugLog.log("BirdNET: recording time unknown, season is not considered", enLogType.WARNING);
+      }
+      else
+        week = (t.Month - 1) * 4 + Math.Min((t.Day - 1) / 7, 3) + 1;
     }
 
 

@@ -23,6 +23,7 @@ namespace BatInspector
       _features = new ReadOnlyCollection<OptItem>(new[]
       {
         new OptItem("AddProjectToDb", "add currently open project to DB", 0, ftcAddPrjToDb),
+        new OptItem("AjustJsonIds", "adjust json annotation ids to the real file name <dirName>", 1, fctAdjustJsonIds),
         new OptItem("AdjustReport","remove all entries from report not corresponding to project file", 0, fctAdjustReport),
         new OptItem("AdjustProject","remove all entries from project file not corresponding to report", 0, fctAdjustProject),
         new OptItem("ApplyFilter", "<filter> <allCalls> apply filter expression to project",1, fctApplyFilter),
@@ -87,6 +88,19 @@ namespace BatInspector
       else
         DebugLog.log("RemoveFileFromPrj: project is not open", enLogType.ERROR);
       return ok;
+    }
+
+    int fctAdjustJsonIds(List<string> pars, out string ErrText)
+    {
+      ErrText = "";
+      if (pars.Count > 0)
+      {
+        string dirName = pars[0];
+        Bd2AnnFile.adjustJsonIds(dirName);
+      }
+      else
+        ErrText = "AdjustJsonIds: missing parameter <dirName>";
+      return 0;
     }
 
     int fctSplitProject(List<string> pars, out string ErrText)

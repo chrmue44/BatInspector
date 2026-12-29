@@ -1,3 +1,8 @@
+#V1.0.1.0
+- AI model GermanBats 1.0: improved for MBRA, MBEC, PAUR, PAUS, RHIP, ESER and SOC_PPIP
+- integration of social calls in BatInspector
+- new Command AdjustJsonIds
+
 #V1.0.0.0   12.12.26
 fixes:
 - bugfix: color values are not updated in the setup dialog when selecting a preset (but saved if unchanged)
@@ -11,6 +16,7 @@ improvements:
 - manual Species offers now selection of all possible Species (not just regionals)
 - setting filter now a lot faster in big projects
 - GUI doesn't freeze anymore while filtering big projects
+
 new features:
 - selectable timespan for error reports to send
 - added color preset from AK Fledermausschutz Aachen, Düren

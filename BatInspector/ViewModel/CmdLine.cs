@@ -31,7 +31,12 @@ namespace BatInspector
         case "--crypt":
           ExportPlatforms.genKeyFile(args[1]);
           break;
-
+        case "--test":
+          {
+            Tests tests = new Tests();
+            tests.exec(true);
+          }
+          break;
         default:
           Console.WriteLine("unkonwn option: " + args[0]);
           break;

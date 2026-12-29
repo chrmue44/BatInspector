@@ -550,7 +550,6 @@ namespace libScripter
           addRow();
         }
       }
-        log($"could not insert row in row {row}, file has only {RowCnt} rows", enLogType.ERROR);
     }
     
     /// <summary>

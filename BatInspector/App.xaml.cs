@@ -1,9 +1,8 @@
 ﻿using BatInspector.Forms;
 using libParser;
-using System;
 using System.IO;
 using System.Windows;
-
+using System.Runtime.InteropServices;
 
 namespace BatInspector
 {
@@ -34,9 +33,13 @@ namespace BatInspector
          }
        } */
 
-    //  [DllImport("Kernel32.dll")]
-    // public static extern bool AttachConsole(int processId);
+    private const int ATTACH_PARENT_PROCESS = -1;
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AttachConsole(int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AllocConsole();
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -81,9 +84,9 @@ namespace BatInspector
         }
         else
         {
-
-          //        AttachConsole(-1);
-          DebugLog.setLogDelegate(null, null, null, AppParams.LogDataPath);
+          if (!AttachConsole(ATTACH_PARENT_PROCESS))
+            AllocConsole();
+          DebugLog.setLogDelegate(logConsole, null, null, AppParams.LogDataPath);
           int ret = CmdLine.main(_args);
           DebugLog.save();
           System.Environment.Exit(0);
@@ -94,6 +97,12 @@ namespace BatInspector
         DebugLog.log(ex.ToString(), enLogType.ERROR);
         DebugLog.save();
       }
+    }
+
+    void logConsole(stLogEntry entry)
+    {
+      string str = entry.Time.ToString() + "  " + entry.Type.ToString() + ": " + entry.Text;
+      Console.WriteLine(str);
     }
   }
 }

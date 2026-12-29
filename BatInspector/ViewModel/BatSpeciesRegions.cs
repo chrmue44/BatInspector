@@ -342,13 +342,15 @@ namespace BatInspector
     {
       bool retVal = false;
       ParRegion? r = findRegion(lat, lon);
+      // social calls (SOC_xxx) occur where the species itself occurs
+      string baseSpec = SpeciesInfos.getBaseSpecies(speciesAbrv);
       if(r == null) 
         retVal = true;  // if region not specified always return true
       else
       {
         foreach(string spec in r.Species) 
         {
-          if(spec.ToLower() ==  speciesAbrv.ToLower())
+          if(spec.ToLower() ==  baseSpec.ToLower())
           {
             retVal = true; 
             break;

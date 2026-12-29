@@ -109,7 +109,7 @@ namespace BatInspector
       {
         foreach (SumItem s in it.SpecList)
         {
-          if ((s.Species != "?") && (s.Species.ToLower() != "social"))
+          if ((s.Species != "?") && !SpeciesInfos.isSocial(s.Species))
           {
             sumTotal += s.Count;
             if (s.Species.ToLower() == spec.ToLower())
@@ -155,6 +155,56 @@ namespace BatInspector
       return str;
     }
 
+
+    /// <summary>
+    /// species for the lists in reports: social calls (SOC_xxx) count as evidence of the
+    /// species itself, '?' and the generic 'Social' are omitted
+    /// </summary>
+    public List<string> getEvidencedSpecies()
+    {
+      List<string> retVal = new List<string>();
+      foreach (string spec in Species)
+      {
+        if ((spec == "?") || (spec.ToLower() == "social"))
+          continue;
+        string baseSpec = SpeciesInfos.getBaseSpecies(spec);
+        if (!retVal.Exists(x => x.ToLower() == baseSpec.ToLower()))
+          retVal.Add(baseSpec);
+      }
+      retVal.Sort();
+      return retVal;
+    }
+
+    /// <summary>
+    /// number of social calls (SOC_xxx) of a species
+    /// </summary>
+    /// <param name="spec">abbreviation of the species (without SOC_)</param>
+    public int getSocialCount(string spec)
+    {
+      int retVal = 0;
+      string soc = (SpeciesInfos.SOCIAL_PREFIX + spec).ToLower();
+      foreach (SumReportItem it in Days)
+      {
+        foreach (SumItem s in it.SpecList)
+        {
+          if (s.Species.ToLower() == soc)
+            retVal += s.Count;
+        }
+      }
+      return retVal;
+    }
+
+    /// <summary>
+    /// append the number of social calls of a species to a comment
+    /// </summary>
+    public string addSocialInfo(string spec, string? comment, string separator)
+    {
+      int cnt = getSocialCount(spec);
+      if (cnt == 0)
+        return comment ?? "";
+      string soc = $"Sozialrufe: {cnt}";
+      return string.IsNullOrEmpty(comment) ? soc : comment + separator + soc;
+    }
 
     public string getSumStr(string spec)
     {
@@ -1071,7 +1121,12 @@ namespace BatInspector
         SumReportItem item = getSums(_start, _end, _expression, report);
         foreach (SumItem it in item.SpecList)
         {
-          if ((it.Species == "?") || (it.Species == "Social"))
+          if ((it.Species == "?") || (it.Species.ToLower() == "social"))
+            continue;
+          // social calls (SOC_xxx) are an evidence of the species, but only one row per species
+          string species = SpeciesInfos.getBaseSpecies(it.Species);
+          if (SpeciesInfos.isSocial(it.Species) &&
+              item.SpecList.Exists(x => (x.Species.ToLower() == species.ToLower()) && (x.Count > 0)))
             continue;
           rep.addRow();
           int row = rep.RowCnt;
@@ -1082,12 +1137,12 @@ namespace BatInspector
           rep.setCell(row, "Species", it.Species);
           rep.setCell(row, "Location", item.Location);
           */
-          if((it.Species == "PAUR") || (it.Species == "PAUS"))
+          if((species == "PAUR") || (species == "PAUS"))
             rep.setCell(row, "Art", "Plecotus");
-          else if ((it.Species == "MBRA") || (it.Species == "MMYS"))
+          else if ((species == "MBRA") || (species == "MMYS"))
             rep.setCell(row, "Art", "Mbart");
           else
-            rep.setCell(row, "Art", it.Species);
+            rep.setCell(row, "Art", species);
           rep.setCell(row, "Datum", item.Date.ToString("dd.MM.yyyy"));
           rep.setCell(row, "Beobachter", item.CreatedBy);
           rep.setCell(row, "Bestimmer", item.CreatedBy);
@@ -1132,6 +1187,8 @@ namespace BatInspector
       {
         foreach (string s in retVal.Species)
         {
+          if (SpeciesInfos.isSocial(s))
+            continue;
           SpeciesInfos si = SpeciesInfos.findAbbreviation(s, App.Model.SpeciesInfos);
           if (si != null)
           {
@@ -1638,9 +1695,8 @@ namespace BatInspector
             string templateLine = output.getLine(i);
             output.removeLine(i);
             int lineNr = i;
-            foreach (string spec in rep.Species)
+            foreach (string spec in rep.getEvidencedSpecies())
             {
-              if ((spec != "?") && (spec.ToLower() != "social"))
               {
                 string line = templateLine;
                 SpeciesInfos info = SpeciesInfos.findAbbreviation(spec, speciesInfo);
@@ -1652,11 +1708,8 @@ namespace BatInspector
                   line = line.Replace("%PERCENT%", rep.getPerCentStr(spec, 1));
                   line = line.Replace("%ACTIVITY%", (rep.getActivityPercentage(spec) * 100.0).ToString("0.#", CultureInfo.InvariantCulture));
                   SpeciesWebInfo? webInfo = formData.findSpecies(spec);
-                  if (webInfo != null)
-                  {
-                    line = line.Replace("%COMMENT%", webInfo.Comment);
-                    line = line.Replace("%CONFUSION%", formData.findSpecies(spec)!.Confusion ?? "");
-                  }
+                  line = line.Replace("%COMMENT%", rep.addSocialInfo(spec, webInfo?.Comment, "<br>"));
+                  line = line.Replace("%CONFUSION%", webInfo?.Confusion ?? "");
                   output.insert(lineNr, line);
                   lineNr++;
                 }
@@ -1821,18 +1874,17 @@ namespace BatInspector
           tbSpec.Columns.Add(MyResources.Comment, typeof(string));
           tbSpec.Columns.Add("Mögl. Verwechslungsarten", typeof(string));
           tbSpec.Rows.Add("");
-          foreach (string spec in rep.Species)
+          foreach (string spec in rep.getEvidencedSpecies())
           {
-            if ((spec != "?") && (spec.ToLower() != "social"))
             {
               SpeciesInfos info = SpeciesInfos.findAbbreviation(spec, speciesInfo);
               if (info != null)
               {
                 SpeciesWebInfo? webInfo = formData.findSpecies(spec);
                 if (webInfo != null)
-                  tbSpec.Rows.Add(info.Local, rep.getPerCentStr(spec, 1), rep.getActivityPercentageStr(spec, 1), webInfo.Comment, formData.findSpecies(spec)!.Confusion);
+                  tbSpec.Rows.Add(info.Local, rep.getPerCentStr(spec, 1), rep.getActivityPercentageStr(spec, 1), rep.addSocialInfo(spec, webInfo.Comment, ", "), formData.findSpecies(spec)!.Confusion);
                 else
-                  tbSpec.Rows.Add(info.Local, rep.getPerCentStr(spec, 1), rep.getActivityPercentageStr(spec, 1), "", "");
+                  tbSpec.Rows.Add(info.Local, rep.getPerCentStr(spec, 1), rep.getActivityPercentageStr(spec, 1), rep.addSocialInfo(spec, "", ", "), "");
               }
             }
           }

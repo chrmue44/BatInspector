@@ -2,9 +2,7 @@
   "Species": [
     {
       "Abbreviation": "BBAR",
-      "CallDistMax": 75,
-      "CallDistMin": 50,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -14,14 +12,24 @@
             "NormMax": 3.5,
             "NormMin": 2
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 32,
             "Min": 27,
             "NormMax": 30,
             "NormMin": 27
           },
-          "FreqMk": null,
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqStart": {
             "Max": 39,
             "Min": 33,
@@ -38,14 +46,24 @@
             "NormMax": 6,
             "NormMin": 2
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 37,
             "Min": 29,
             "NormMax": 35,
             "NormMin": 30
           },
-          "FreqMk": null,
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqStart": {
             "Max": 50,
             "Min": 40,
@@ -62,14 +80,24 @@
             "NormMax": 5,
             "NormMin": 2
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 30,
             "Min": 20,
             "NormMax": 30,
             "NormMin": 25
           },
-          "FreqMk": null,
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqStart": {
             "Max": 55,
             "Min": 42,
@@ -79,29 +107,15 @@
           "Identifiable": 1
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 5,
-      "DurationMin": 2,
-      "FreqCharMax": 42,
-      "FreqCharMin": 31,
-      "FreqMaxMax": 48,
-      "FreqMaxMin": 38,
-      "FreqMinMax": 30,
-      "FreqMinMin": 25,
-      "Habitat": null,
       "Latin": "Barbastella barbastellus",
       "Local": "Mopsfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 73,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Bbar_13.wav"
+      "Show": true
     },
     {
       "Abbreviation": "ENIL",
-      "CallDistMax": 220,
-      "CallDistMin": 120,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "((Duration >= 6) && (Duration <= 10) && (FreqMin >= 30000)) || ((Duration > 10) && (FreqMin >= 28000))",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -117,9 +131,24 @@
             "NormMax": 30,
             "NormMin": 26
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -136,9 +165,24 @@
             "NormMax": 33,
             "NormMin": 26
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -149,41 +193,42 @@
             "NormMax": 6.5,
             "NormMin": 3.5
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 35,
             "Min": 26,
             "NormMax": 35,
             "NormMin": 26
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 19,
-      "DurationMin": 8,
-      "FreqCharMax": 31,
-      "FreqCharMin": 26,
-      "FreqMaxMax": 45,
-      "FreqMaxMin": 35,
-      "FreqMinMax": 29,
-      "FreqMinMin": 26,
-      "Habitat": null,
       "Latin": "Eptesicus nilssonii",
       "Local": "Nordfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 47,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Eptesicus_nilssonii_Ski0125_S2_From0192948ms_To0203771ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "ESER",
-      "CallDistMax": 180,
-      "CallDistMin": 130,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "FreqMin <= 26000",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -199,9 +244,24 @@
             "NormMax": 25,
             "NormMin": 21
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -218,9 +278,24 @@
             "NormMax": 31,
             "NormMin": 22
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -237,9 +312,24 @@
             "NormMax": 30.8,
             "NormMin": 26
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         },
         {
@@ -250,41 +340,42 @@
             "NormMax": 7,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 34,
             "Min": 25,
             "NormMax": 34,
             "NormMin": 26
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 18,
-      "DurationMin": 10,
-      "FreqCharMax": 25,
-      "FreqCharMin": 21,
-      "FreqMaxMax": 60,
-      "FreqMaxMin": 35,
-      "FreqMinMax": 27,
-      "FreqMinMin": 22,
-      "Habitat": null,
       "Latin": "Eptesicus serotinus",
       "Local": "Breitflügelfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 43,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Eser_Ski0113_S2_From2329314ms_To2354627ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "HSAV",
-      "CallDistMax": 370,
-      "CallDistMin": 180,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -300,9 +391,24 @@
             "NormMax": 35,
             "NormMin": 31
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -319,9 +425,24 @@
             "NormMax": 38,
             "NormMin": 31.1
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -338,35 +459,36 @@
             "NormMax": 40.9,
             "NormMin": 34
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 12,
-      "DurationMin": 6,
-      "FreqCharMax": 36,
-      "FreqCharMin": 31,
-      "FreqMaxMax": 50,
-      "FreqMaxMin": 35,
-      "FreqMinMax": 36,
-      "FreqMinMin": 31,
-      "Habitat": null,
       "Latin": "Hypsugo savii",
       "Local": "Alpenfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 51,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "MALC",
-      "CallDistMax": 90,
-      "CallDistMin": 50,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -376,7 +498,12 @@
             "NormMax": 3.5,
             "NormMin": 1.4
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 52,
             "Min": 35,
@@ -405,7 +532,12 @@
             "NormMax": 5,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 48,
             "Min": 36,
@@ -427,29 +559,15 @@
           "Identifiable": 0
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 4,
-      "DurationMin": 2,
-      "FreqCharMax": 65,
-      "FreqCharMin": 48,
-      "FreqMaxMax": 130,
-      "FreqMaxMin": 100,
-      "FreqMinMax": 47,
-      "FreqMinMin": 41,
-      "Habitat": null,
       "Latin": "Myotis alcathoe",
       "Local": "Nymphenfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 19,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "MBEC",
-      "CallDistMax": 110,
-      "CallDistMin": 90,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -459,7 +577,12 @@
             "NormMax": 3.5,
             "NormMin": 1.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 36,
             "Min": 24,
@@ -488,7 +611,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 32,
             "Min": 21,
@@ -517,7 +645,12 @@
             "NormMax": 9.1,
             "NormMin": 6
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 30,
             "Min": 20,
@@ -539,29 +672,15 @@
           "Identifiable": 1
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 6,
-      "DurationMin": 2.5,
-      "FreqCharMax": 50,
-      "FreqCharMin": 38,
-      "FreqMaxMax": 100,
-      "FreqMaxMin": 80,
-      "FreqMinMax": 40,
-      "FreqMinMin": 25,
-      "Habitat": null,
       "Latin": "Myotis bechsteinii",
       "Local": "Bechsteinfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 28,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Myotis_bechsteinii_Rid_6059.wav"
+      "Show": true
     },
     {
       "Abbreviation": "MBRA",
-      "CallDistMax": 110,
-      "CallDistMin": 80,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -571,7 +690,12 @@
             "NormMax": 3.5,
             "NormMin": 1.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 39,
             "Min": 23,
@@ -600,7 +724,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 37,
             "Min": 20,
@@ -629,7 +758,12 @@
             "NormMax": 8,
             "NormMin": 6
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 31,
             "Min": 27,
@@ -651,29 +785,15 @@
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 7,
-      "DurationMin": 4,
-      "FreqCharMax": 50,
-      "FreqCharMin": 37,
-      "FreqMaxMax": 100,
-      "FreqMaxMin": 65,
-      "FreqMinMax": 30,
-      "FreqMinMin": 23,
-      "Habitat": null,
       "Latin": "Myotis brandtii",
       "Local": "Große Bartfledermaus",
       "NotDistinguishableFrom": "MMYS",
       "PageNr": 23,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Myotis_brandtii_Ski0120_S2_From2264955ms_To2272950ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "MDAS",
-      "CallDistMax": 120,
-      "CallDistMin": 80,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -683,7 +803,12 @@
             "NormMax": 3.5,
             "NormMin": 2.4
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 30,
             "Min": 25,
@@ -712,7 +837,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 32,
             "Min": 21,
@@ -741,7 +871,12 @@
             "NormMax": 8,
             "NormMin": 6
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 31,
             "Min": 23,
@@ -770,7 +905,12 @@
             "NormMax": 23,
             "NormMin": 8
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 33,
             "Min": 23,
@@ -792,29 +932,15 @@
           "Identifiable": 0
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 9,
-      "DurationMin": 5,
-      "FreqCharMax": 42,
-      "FreqCharMin": 36,
-      "FreqMaxMax": 85,
-      "FreqMaxMin": 65,
-      "FreqMinMax": 35,
-      "FreqMinMin": 25,
-      "Habitat": null,
       "Latin": "Myotis dasycneme",
       "Local": "Teichfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 15,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "MDAU",
-      "CallDistMax": 95,
-      "CallDistMin": 65,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -824,7 +950,12 @@
             "NormMax": 3.5,
             "NormMin": 1.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 36,
             "Min": 22,
@@ -853,7 +984,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 38,
             "Min": 20,
@@ -882,7 +1018,12 @@
             "NormMax": 8,
             "NormMin": 6
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 37,
             "Min": 20,
@@ -904,29 +1045,15 @@
           "Identifiable": 1
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 7,
-      "DurationMin": 3,
-      "FreqCharMax": 55,
-      "FreqCharMin": 37,
-      "FreqMaxMax": 95,
-      "FreqMaxMin": 55,
-      "FreqMinMax": 40,
-      "FreqMinMin": 25,
-      "Habitat": null,
       "Latin": "Myotis daubentonii",
       "Local": "Wasserfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 11,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Mdau_Ski0111_S2_From2386127ms_To2412446ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "MEMA",
-      "CallDistMax": 90,
-      "CallDistMin": 40,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -936,7 +1063,12 @@
             "NormMax": 3.5,
             "NormMin": 1.8
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 45,
             "Min": 28,
@@ -965,7 +1097,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 45,
             "Min": 30,
@@ -987,29 +1124,15 @@
           "Identifiable": 1
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 4,
-      "DurationMin": 1.5,
-      "FreqCharMax": 65,
-      "FreqCharMin": 48,
-      "FreqMaxMax": 140,
-      "FreqMaxMin": 90,
-      "FreqMinMax": 40,
-      "FreqMinMin": 30,
-      "Habitat": null,
       "Latin": "Myotis emarginatus",
       "Local": "Wimperfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 32,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "MMYO",
-      "CallDistMax": 160,
-      "CallDistMin": 90,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -1019,14 +1142,24 @@
             "NormMax": 3.5,
             "NormMin": 2.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 32,
             "Min": 17,
             "NormMax": 27,
             "NormMin": 20
           },
-          "FreqMk": null,
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqStart": {
             "Max": 120,
             "Min": 90,
@@ -1043,7 +1176,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 27,
             "Min": 16,
@@ -1072,7 +1210,12 @@
             "NormMax": 12,
             "NormMin": 6
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 27,
             "Min": 17,
@@ -1094,29 +1237,15 @@
           "Identifiable": 0
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 10,
-      "DurationMin": 5,
-      "FreqCharMax": 37,
-      "FreqCharMin": 27,
-      "FreqMaxMax": 75,
-      "FreqMaxMin": 50,
-      "FreqMinMax": 26,
-      "FreqMinMin": 21,
-      "Habitat": null,
       "Latin": "Myotis myotis",
       "Local": "Großes Mausohr",
       "NotDistinguishableFrom": "",
       "PageNr": 36,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Mmyo_Ski0112_S1_From0748143ms_To0763637ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "MMYS",
-      "CallDistMax": 90,
-      "CallDistMin": 70,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -1126,7 +1255,12 @@
             "NormMax": 3.5,
             "NormMin": 1.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 39,
             "Min": 23,
@@ -1155,7 +1289,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 37,
             "Min": 20,
@@ -1184,7 +1323,12 @@
             "NormMax": 8,
             "NormMin": 6
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 31,
             "Min": 27,
@@ -1206,29 +1350,15 @@
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 6,
-      "DurationMin": 3,
-      "FreqCharMax": 57,
-      "FreqCharMin": 40,
-      "FreqMaxMax": 100,
-      "FreqMaxMin": 65,
-      "FreqMinMax": 35,
-      "FreqMinMin": 28,
-      "Habitat": null,
       "Latin": "Myotis mystacinus",
       "Local": "Kleine Bartfledermaus",
       "NotDistinguishableFrom": "MBRA",
       "PageNr": 23,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Myotis_mystacinus_Ski0126_S2_From0066286ms_To0091143ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "MNAT",
-      "CallDistMax": 110,
-      "CallDistMin": 75,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -1238,14 +1368,24 @@
             "NormMax": 3.5,
             "NormMin": 2
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 23,
             "Min": 10,
             "NormMax": 23,
             "NormMin": 14
           },
-          "FreqMk": null,
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqStart": {
             "Max": 185,
             "Min": 120,
@@ -1262,7 +1402,12 @@
             "NormMax": 6,
             "NormMin": 3.5
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 23,
             "Min": 14,
@@ -1291,7 +1436,12 @@
             "NormMax": 8,
             "NormMin": 6
           },
-          "FreqChar": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqEnd": {
             "Max": 27,
             "Min": 14,
@@ -1313,101 +1463,45 @@
           "Identifiable": 1
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 5,
-      "DurationMin": 2,
-      "FreqCharMax": 53,
-      "FreqCharMin": 28,
-      "FreqMaxMax": 150,
-      "FreqMaxMin": 80,
-      "FreqMinMax": 25,
-      "FreqMinMin": 12,
-      "Habitat": null,
       "Latin": "Myotis nattereri",
       "Local": "Fransenfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 40,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "MOXY",
-      "CallDistMax": 160,
-      "CallDistMin": 90,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": null,
-      "ConfusionSpec": "",
-      "DurationMax": 10,
-      "DurationMin": 5,
-      "FreqCharMax": 40,
-      "FreqCharMin": 28,
-      "FreqMaxMax": 80,
-      "FreqMaxMin": 50,
-      "FreqMinMax": 26,
-      "FreqMinMin": 21,
-      "Habitat": null,
       "Latin": "Myotis oxygnatus",
       "Local": "Kleines Mausohr",
       "NotDistinguishableFrom": "",
       "PageNr": 1,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "MSCH",
-      "CallDistMax": 140,
-      "CallDistMin": 65,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": null,
-      "ConfusionSpec": "",
-      "DurationMax": 15,
-      "DurationMin": 6,
-      "FreqCharMax": 55,
-      "FreqCharMin": 49,
-      "FreqMaxMax": 80,
-      "FreqMaxMin": 55,
-      "FreqMinMax": 55,
-      "FreqMinMin": 49,
-      "Habitat": null,
       "Latin": "Miniopterus schreibersii",
       "Local": "Langflügelfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 1,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "NLAS",
-      "CallDistMax": 820,
-      "CallDistMin": 160,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": null,
-      "ConfusionSpec": "",
-      "DurationMax": 28,
-      "DurationMin": 12,
-      "FreqCharMax": 23,
-      "FreqCharMin": 14.5,
-      "FreqMaxMax": 25,
-      "FreqMaxMin": 15,
-      "FreqMinMax": 20,
-      "FreqMinMin": 14,
-      "Habitat": null,
       "Latin": "Nyctalus lasiopterus",
       "Local": "Riesenabendsegler",
       "NotDistinguishableFrom": "",
       "PageNr": 1,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "NLEI",
-      "CallDistMax": 400,
-      "CallDistMin": 200,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "FreqMin > 23000",
       "CheckData": [
         {
           "CallCharacteristic": 0,
@@ -1423,9 +1517,24 @@
             "NormMax": 27,
             "NormMin": 21
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1442,9 +1551,24 @@
             "NormMax": 27,
             "NormMin": 21
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1461,9 +1585,24 @@
             "NormMax": 29,
             "NormMin": 25
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         },
         {
@@ -1474,41 +1613,42 @@
             "NormMax": 5,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 32,
             "Min": 26,
             "NormMax": 32,
             "NormMin": 28
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 20,
-      "DurationMin": 5,
-      "FreqCharMax": 30,
-      "FreqCharMin": 21,
-      "FreqMaxMax": 40,
-      "FreqMaxMin": 25,
-      "FreqMinMax": 26,
-      "FreqMinMin": 22,
-      "Habitat": null,
       "Latin": "Nyctalus leisleri",
       "Local": "Kleiner Abendsegler",
       "NotDistinguishableFrom": "",
       "PageNr": 36,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Nlei_Ski0112_S2_From0359779ms_To0397522ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "NNOC",
-      "CallDistMax": 300,
-      "CallDistMin": 250,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "FreqMin < 21000",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -1524,9 +1664,24 @@
             "NormMax": 22,
             "NormMin": 17
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1543,9 +1698,24 @@
             "NormMax": 22,
             "NormMin": 17
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1562,9 +1732,24 @@
             "NormMax": 29,
             "NormMin": 20
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 1
         },
         {
@@ -1575,41 +1760,42 @@
             "NormMax": 7,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 30,
             "Min": 24,
             "NormMax": 30,
             "NormMin": 26
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 28,
-      "DurationMin": 5,
-      "FreqCharMax": 29,
-      "FreqCharMin": 17,
-      "FreqMaxMax": 40,
-      "FreqMaxMin": 20,
-      "FreqMinMax": 27,
-      "FreqMinMin": 16,
-      "Habitat": null,
       "Latin": "Nyctalus noctula",
       "Local": "Großer Abendsegler",
       "NotDistinguishableFrom": "",
       "PageNr": 32,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Nyctalus_noctula_Rid_5953.wav"
+      "Show": true
     },
     {
       "Abbreviation": "PKUH",
-      "CallDistMax": 130,
-      "CallDistMin": 90,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -1625,9 +1811,24 @@
             "NormMax": 41,
             "NormMin": 35
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1644,9 +1845,24 @@
             "NormMax": 41,
             "NormMin": 35
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1663,9 +1879,24 @@
             "NormMax": 45,
             "NormMin": 35
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1676,41 +1907,42 @@
             "NormMax": 5,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 46,
             "Min": 36,
             "NormMax": 46,
             "NormMin": 36
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 12,
-      "DurationMin": 5,
-      "FreqCharMax": 42,
-      "FreqCharMin": 35,
-      "FreqMaxMax": 60,
-      "FreqMaxMin": 35,
-      "FreqMinMax": 42,
-      "FreqMinMin": 35,
-      "Habitat": null,
       "Latin": "Pipistrellus kuhlii",
       "Local": "Weißrandfledermaus",
       "NotDistinguishableFrom": "PNAT",
       "PageNr": 55,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "PNAT",
-      "CallDistMax": 130,
-      "CallDistMin": 100,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "FreqMin < 41000",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -1726,9 +1958,24 @@
             "NormMax": 41,
             "NormMin": 35
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1745,9 +1992,24 @@
             "NormMax": 41,
             "NormMin": 35
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1764,9 +2026,24 @@
             "NormMax": 45,
             "NormMin": 35
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1777,41 +2054,42 @@
             "NormMax": 5,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 46,
             "Min": 36,
             "NormMax": 46,
             "NormMin": 36
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 11,
-      "DurationMin": 4,
-      "FreqCharMax": 42,
-      "FreqCharMin": 35,
-      "FreqMaxMax": 70,
-      "FreqMaxMin": 36,
-      "FreqMinMax": 41,
-      "FreqMinMin": 35,
-      "Habitat": null,
       "Latin": "Pipistrellus nathusii",
       "Local": "Rauhautfledermaus",
       "NotDistinguishableFrom": "PKUH",
       "PageNr": 55,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Pnat_Ski0121_S1_From1276579ms_To1294660ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "PPIP",
-      "CallDistMax": 130,
-      "CallDistMin": 75,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "(FreqMin > 42000) && (FreqMin < 49000)",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -1827,9 +2105,24 @@
             "NormMax": 50,
             "NormMin": 40.1
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1846,9 +2139,24 @@
             "NormMax": 50,
             "NormMin": 40.1
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1865,9 +2173,24 @@
             "NormMax": 54,
             "NormMin": 42
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1878,41 +2201,64 @@
             "NormMax": 5,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 55,
             "Min": 44,
             "NormMax": 55,
             "NormMin": 45
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 10,
-      "DurationMin": 3,
-      "FreqCharMax": 52,
-      "FreqCharMin": 41,
-      "FreqMaxMax": 70,
-      "FreqMaxMin": 44,
-      "FreqMinMax": 51,
-      "FreqMinMin": 42,
-      "Habitat": null,
       "Latin": "Pipistrellus pipistrellus",
       "Local": "Zwergfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 61,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Ppip_Ski0112_S1_From0107809ms_To0159033ms.wav"
+      "Show": true
+    },
+    {
+      "Abbreviation": "SOC_PPIP",
+      "AdditionalConstraint": "",
+      "CheckData": [
+      ],
+      "Latin": "Pipistrellus pipistrellus Social",
+      "Local": "Zwergfledermaus Sozial",
+      "NotDistinguishableFrom": "",
+      "PageNr": 61,
+      "Show": true
+    },
+    {
+      "Abbreviation": "Social",
+      "AdditionalConstraint": "",
+      "CheckData": [
+      ],
+      "Latin": "Social",
+      "Local": "Sozial",
+      "NotDistinguishableFrom": "",
+      "PageNr": 1,
+      "Show": true
     },
     {
       "Abbreviation": "PPYG",
-      "CallDistMax": 95,
-      "CallDistMin": 65,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "FreqMin > 51000",
       "CheckData": [
         {
           "CallCharacteristic": 4,
@@ -1928,9 +2274,24 @@
             "NormMax": 56,
             "NormMin": 50
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1947,9 +2308,24 @@
             "NormMax": 56,
             "NormMin": 50
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1966,9 +2342,24 @@
             "NormMax": 64,
             "NormMin": 51
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         },
         {
@@ -1979,41 +2370,42 @@
             "NormMax": 5,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 68,
             "Min": 56,
             "NormMax": 68,
             "NormMin": 56
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 10,
-      "DurationMin": 3,
-      "FreqCharMax": 64,
-      "FreqCharMin": 50,
-      "FreqMaxMax": 80,
-      "FreqMaxMin": 60,
-      "FreqMinMax": 56,
-      "FreqMinMin": 51,
-      "Habitat": null,
       "Latin": "Pipistrellus pygmaeus",
       "Local": "Mückenfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 65,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Pipistrellus_pygmaeus_Rid_6162.wav"
+      "Show": true
     },
     {
       "Abbreviation": "PAUR",
-      "CallDistMax": 120,
-      "CallDistMin": 40,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -2023,8 +2415,18 @@
             "NormMax": 8,
             "NormMin": 2
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 35,
             "Min": 11,
@@ -2040,29 +2442,15 @@
           "Identifiable": 0
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 5,
-      "DurationMin": 2,
-      "FreqCharMax": 40,
-      "FreqCharMin": 22,
-      "FreqMaxMax": 60,
-      "FreqMaxMin": 45,
-      "FreqMinMax": 23,
-      "FreqMinMin": 18,
-      "Habitat": null,
       "Latin": "Plecotus auritus",
       "Local": "Braunes Langohr",
       "NotDistinguishableFrom": "PAUS",
       "PageNr": 69,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Plecotus_spec_Ski0126_S2_From0311629ms_To0329446ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "PAUS",
-      "CallDistMax": 150,
-      "CallDistMin": 60,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 1,
@@ -2072,8 +2460,18 @@
             "NormMax": 8,
             "NormMin": 2
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 35,
             "Min": 11,
@@ -2089,29 +2487,15 @@
           "Identifiable": 0
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 6,
-      "DurationMin": 2,
-      "FreqCharMax": 32,
-      "FreqCharMin": 22,
-      "FreqMaxMax": 50,
-      "FreqMaxMin": 40,
-      "FreqMinMax": 25,
-      "FreqMinMin": 20,
-      "Habitat": null,
       "Latin": "Plecotus austriacus",
       "Local": "Graues Langohr",
       "NotDistinguishableFrom": "PAUR",
       "PageNr": 69,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Plecotus_spec_Ski0126_S2_From0311629ms_To0329446ms.wav"
+      "Show": true
     },
     {
       "Abbreviation": "RFER",
-      "CallDistMax": 120,
-      "CallDistMin": 80,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 3,
@@ -2127,35 +2511,36 @@
             "NormMax": 83,
             "NormMin": 78
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 75,
-      "DurationMin": 35,
-      "FreqCharMax": 86,
-      "FreqCharMin": 77,
-      "FreqMaxMax": 86,
-      "FreqMaxMin": 77,
-      "FreqMinMax": 78,
-      "FreqMinMin": 50,
-      "Habitat": null,
       "Latin": "Rhinolophus ferrumequinum",
       "Local": "Große Hufeisennase",
       "NotDistinguishableFrom": "",
       "PageNr": 77,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "RHIP",
-      "CallDistMax": 100,
-      "CallDistMin": 60,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 3,
@@ -2171,35 +2556,36 @@
             "NormMax": 114,
             "NormMin": 105
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 0
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 75,
-      "DurationMin": 16,
-      "FreqCharMax": 116,
-      "FreqCharMin": 100,
-      "FreqMaxMax": 116,
-      "FreqMaxMin": 100,
-      "FreqMinMax": 100,
-      "FreqMinMin": 83,
-      "Habitat": null,
       "Latin": "Rhinolophus hipposideros",
       "Local": "Kleine Hufeisennase",
       "NotDistinguishableFrom": "",
       "PageNr": 79,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": null
+      "Show": true
     },
     {
       "Abbreviation": "VMUR",
-      "CallDistMax": 130,
-      "CallDistMin": 75,
-      "CharCalls": "TODO",
+      "AdditionalConstraint": "",
       "CheckData": [
         {
           "CallCharacteristic": 0,
@@ -2215,9 +2601,24 @@
             "NormMax": 26,
             "NormMin": 25
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 1
         },
         {
@@ -2234,9 +2635,24 @@
             "NormMax": 26,
             "NormMin": 25
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 1
         },
         {
@@ -2253,9 +2669,24 @@
             "NormMax": 30,
             "NormMin": 23
           },
-          "FreqEnd": null,
-          "FreqMk": null,
-          "FreqStart": null,
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqMk": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         },
         {
@@ -2266,35 +2697,38 @@
             "NormMax": 5,
             "NormMin": 3
           },
-          "FreqChar": null,
-          "FreqEnd": null,
+          "FreqChar": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
+          "FreqEnd": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "FreqMk": {
             "Max": 30,
             "Min": 23,
             "NormMax": 30,
             "NormMin": 25
           },
-          "FreqStart": null,
+          "FreqStart": {
+            "Max": -1,
+            "Min": -1,
+            "NormMax": -1,
+            "NormMin": -1
+          },
           "Identifiable": 2
         }
       ],
-      "ConfusionSpec": "",
-      "DurationMax": 21,
-      "DurationMin": 10,
-      "FreqCharMax": 27,
-      "FreqCharMin": 22,
-      "FreqMaxMax": 45,
-      "FreqMaxMin": 30,
-      "FreqMinMax": 24,
-      "FreqMinMin": 21,
-      "Habitat": null,
       "Latin": "Vespertilio murinus",
       "Local": "Zweifarbfledermaus",
       "NotDistinguishableFrom": "",
       "PageNr": 40,
-      "ProofSpecies": "TODO",
-      "Show": true,
-      "WavExample": "dat\/Vespertilio_murinus_Ski0150_S2_From0877624ms_To0904583ms.wav"
+      "Show": true
     }
   ]
 }

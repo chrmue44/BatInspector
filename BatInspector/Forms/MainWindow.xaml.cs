@@ -132,7 +132,7 @@ namespace BatInspector.Forms
       populateToolsMenu();
 #if DEBUG
       Tests tests = new Tests();
-      tests.exec();
+      tests.exec(false);
       _switchTabToPrj = true;
 #endif
       DebugLog.log(versionStr + " started", enLogType.DEBUG);

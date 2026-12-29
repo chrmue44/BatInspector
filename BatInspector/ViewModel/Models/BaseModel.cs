@@ -7,8 +7,6 @@
  ********************************************************************************/
 using libParser;
 using libScripter;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Xml.Serialization;
@@ -43,8 +41,9 @@ namespace BatInspector
 
     static ModelScriptItem[] _list = new ModelScriptItem[]
     {
-      new ModelScriptItem(enModel.BAT_DETECT2, BaseModel.BD2_MODEL_GERMAN_OLD, "auto_to_man_german_bats_09.scr"),
-      new ModelScriptItem(enModel.BAT_DETECT2, BaseModel.BD2_MODEL_GERMAN, "auto_to_man_german_bats_09.scr"),
+      new ModelScriptItem(enModel.BAT_DETECT2, "GermanBats_0.93.pth.tar", "auto_to_man_german_bats_09.scr"),
+      new ModelScriptItem(enModel.BAT_DETECT2, "GermanBats_0.95.pth.tar", "auto_to_man_german_bats_09.scr"),
+      new ModelScriptItem(enModel.BAT_DETECT2, BaseModel.BD2_MODEL_GERMAN, "auto_to_man_german_bats_10.scr"),
       new ModelScriptItem(enModel.BAT_DETECT2, BaseModel.BD2_MODEL_UK, "auto_to_man_UK.scr"),
       new ModelScriptItem(enModel.BATTY_BIRD_NET, "", "copyAutoToMan.scr"),
       new ModelScriptItem(enModel.BIRDNET, "", "copyAutoToMan.scr"),
@@ -69,8 +68,7 @@ namespace BatInspector
   public abstract class BaseModel
   {
 
-    public const string BD2_MODEL_GERMAN_OLD = "GermanBats_0.93.pth.tar";
-    public const string BD2_MODEL_GERMAN = "GermanBats_0.95.pth.tar";
+    public const string BD2_MODEL_GERMAN = "GermanBats_1.00.pth.tar";
     public const string BD2_MODEL_UK = "Net2DFast_UK_same.pth.tar";
     
     static protected readonly XmlSerializer ModParSerializer = new XmlSerializer(typeof(DefModelParamFile));
@@ -402,12 +400,30 @@ namespace BatInspector
           perfResult.setCell(row, Cols.PERF_ANN_FILE, file);
           perfResult.setCell(row, Cols.NR, callNr);
           perfResult.setCell(row, Cols.START_TIME, ann.start_time);
-          perfResult.setCell(row, Cols.SPECIES_MAN, ann.Class);
+          // social calls: own class if SOC_<species> is defined in batinfo.json
+          // (e.g. "Pipistrellus pipistrellus Social"), otherwise (also for class "Bat")
+          // counted in the group "Social"
+          bool annSocial = (ann.Event == "Social");
+          string socClass = "";
+          string specMan = ann.Class;
+          if (annSocial)
+          {
+            string socAbbr = SpeciesInfos.SOCIAL_PREFIX + getAbbreviation(ann.Class);
+            SpeciesInfos? socInfo = App.Model.SpeciesInfos.Find(x => x.Abbreviation.ToLower() == socAbbr.ToLower());
+            if (socInfo != null)
+            {
+              socClass = socInfo.Abbreviation;
+              specMan = socInfo.Latin;
+            }
+            else
+              specMan = "Social";
+          }
+          perfResult.setCell(row, Cols.SPECIES_MAN, specMan);
           string wavFile = Path.GetFileName(file.Replace(".json", ""));
           AnalysisFile? analysis = prj.Analysis.find(wavFile);
           bool found = false;
 
-          if ((analysis != null) && (ann.Class != "Bat"))
+          if ((analysis != null) && ((ann.Class != "Bat") || annSocial))
           {
             foreach (AnalysisCall call in analysis.Calls)
             {
@@ -419,13 +435,17 @@ namespace BatInspector
                 found = true;
                 string spec = extractSpecies(call.getString(Cols.SPECIES));
                 perfResult.setCell(row, Cols.SPECIES, spec);
-                string latinName = getLatinName(spec);
-                if (
-                   (latinName == ann.Class) ||
-                   ((latinName == "Mbart") && ((ann.Class == "Myotis brandtii") || ((ann.Class == "Myotis mystacinus")))) ||
-                   ((latinName == "Pipistrellus nathusii") && (ann.Class == "Pipistrellus kuhlii")) ||
-                   ((latinName == "Plecotus") && ((ann.Class == "Plecotus auritus") || (ann.Class == "Plecotus austricus")))
-                  )
+                bool predSocial = spec.StartsWith(SpeciesInfos.SOCIAL_PREFIX, StringComparison.OrdinalIgnoreCase);
+                string predClass = mergeClass(SpeciesInfos.getBaseSpecies(spec));
+                string annClassAbbr = mergeClass(getAbbreviation(ann.Class));
+                bool correct;
+                if (!annSocial)
+                  correct = !predSocial && (predClass == annClassAbbr);  // echolocation: same (merged) species
+                else if (socClass != "")
+                  correct = predSocial && (predClass == annClassAbbr);   // social class of the same species
+                else
+                  correct = predSocial;                                  // group "Social": any social call
+                if (correct)
                   perfResult.setCell(row, Cols.PERF_CORRECT, 1);
                 else
                   perfResult.setCell(row, Cols.PERF_CORRECT, 0);
@@ -438,6 +458,29 @@ namespace BatInspector
             perfResult.setCell(row, Cols.PERF_CORRECT, 0);
           }
         }
+      }
+    }
+
+    /// <summary>
+    /// map a species abbreviation to the class the models can distinguish
+    /// (MBRA, MMYS -> MBART; PAUR, PAUS -> PLECOTUS; PKUH -> PNAT)
+    /// </summary>
+    private static string mergeClass(string abbr)
+    {
+      switch (abbr.ToUpper())
+      {
+        case "MBRA":
+        case "MMYS":
+        case "MBART":
+          return "MBART";
+        case "PAUR":
+        case "PAUS":
+        case "PLECOTUS":
+          return "PLECOTUS";
+        case "PKUH":
+          return "PNAT";
+        default:
+          return abbr.ToUpper();
       }
     }
 

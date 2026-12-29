@@ -40,9 +40,8 @@ namespace BatInspector.Forms
       _ctlSelectWavFolder.setup(BatInspector.Properties.MyResources.frmReportAssistant_SelectWAVFolder, wl + 10, true);
       _ctlImgPortrait.setup(BatInspector.Properties.MyResources.frmReportAssistantImgPortrait, wl +10, false, "image files |*.png;*.jpg|All files(*.*) |*.*");
       _ctlImgLandscape.setup(BatInspector.Properties.MyResources.frmReportAssistantImgLandscape, wl +10, false, "image files |*.png;*.jpg|All files(*.*) |*.*");
-      foreach (string spec in _rep.Species)
+      foreach (string spec in _rep.getEvidencedSpecies())
       {
-        if((spec != "?") && (spec.ToLower() != "social"))
         {
           ctlWebRepSpecies ctl = new ctlWebRepSpecies(_spFoundSpecies.Children.Count, delSpecies);
           ctl.Species = spec;

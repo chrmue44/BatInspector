@@ -207,6 +207,16 @@ namespace BatInspector
       }
     }
 
+    public static void adjustJsonIds(string dirName)
+    {
+      //      string dirName = "F:\\bat\\trainingBd2\\ann";
+      DirectoryInfo dir = new DirectoryInfo(dirName);
+      FileInfo[] files = dir.GetFiles();
+      foreach (FileInfo file in files)
+      {
+        checkAndFixId(file.FullName);
+      }
+    }
 
     public static void checkAndFixId(string name)
     {

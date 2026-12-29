@@ -128,8 +128,6 @@ namespace BatInspector.Controls
           _tb.Background = System.Windows.Media.Brushes.Red;
           break;
         case 1:
-          if (finds[0] == "Social")
-            finds[0] = "Social";
           _status = enEditStatus.VALID;
           _valString = finds[0];
           _tb.Text = _valString;

@@ -189,6 +189,31 @@ namespace BatInspector
       PageNr = page;
     }
 
+    /// <summary>
+    /// prefix of abbreviations for social calls of a species, e.g. SOC_PPIP = social calls
+    /// of Pipistrellus pipistrellus (latin name "Pipistrellus pipistrellus Social")
+    /// </summary>
+    public const string SOCIAL_PREFIX = "SOC_";
+
+    /// <summary>
+    /// true if the abbreviation denotes social calls: SOC_xxx or the generic "Social"
+    /// </summary>
+    public static bool isSocial(string abbr)
+    {
+      return abbr.StartsWith(SOCIAL_PREFIX, StringComparison.OrdinalIgnoreCase) ||
+             (abbr.ToLower() == "social");
+    }
+
+    /// <summary>
+    /// abbreviation of the species without social prefix: SOC_PPIP -> PPIP, PPIP -> PPIP
+    /// </summary>
+    public static string getBaseSpecies(string abbr)
+    {
+      if (abbr.StartsWith(SOCIAL_PREFIX, StringComparison.OrdinalIgnoreCase))
+        return abbr.Substring(SOCIAL_PREFIX.Length);
+      return abbr;
+    }
+
     public static SpeciesInfos findAbbreviation(string abbreviation, List<SpeciesInfos> list)
     {
 
@@ -392,6 +417,8 @@ namespace BatInspector
           retVal.initSpeciesInfos();
           retVal.save(fDir);
         }
+        else
+          retVal.addMissingSpecies(fDir);
       }
       catch (Exception e)
       {
@@ -405,6 +432,33 @@ namespace BatInspector
       }
 
       return retVal;
+    }
+
+    /// <summary>
+    /// add species which are defined in initSpeciesInfos() but missing in the loaded file
+    /// (e.g. new classes for social calls like SOC_PPIP). Existing entries are not changed.
+    /// </summary>
+    private void addMissingSpecies(string fDir)
+    {
+      BatInfo def = new BatInfo();
+      def.initSpeciesInfos();
+      bool changed = false;
+      foreach (SpeciesInfos s in def.Species)
+      {
+        if (!Species.Exists(x => x.Abbreviation.ToLower() == s.Abbreviation.ToLower()))
+        {
+          // insert behind the species itself for social call classes, otherwise at the end
+          int idx = Species.FindIndex(x => x.Abbreviation.ToLower() == SpeciesInfos.getBaseSpecies(s.Abbreviation).ToLower());
+          if (idx >= 0)
+            Species.Insert(idx + 1, s);
+          else
+            Species.Add(s);
+          DebugLog.log($"BatInfo: added missing species {s.Abbreviation} ({s.Latin})", enLogType.INFO);
+          changed = true;
+        }
+      }
+      if (changed)
+        save(fDir);
     }
 
     public void initSpeciesInfos()
@@ -749,7 +803,7 @@ namespace BatInspector
       Species = new List<SpeciesInfos>();
       Species.Add(new SpeciesInfos("BBAR", "Barbastella barbastellus", "Mopsfledermaus", 73, "", true, "",cBbar));
       Species.Add(new SpeciesInfos("ENIL", "Eptesicus nilssonii", "Nordfledermaus", 47, "", true, "((Duration >= 6) && (Duration <= 10) && (FreqMin >= 30000)) || ((Duration > 10) && (FreqMin >= 28000))", cEnil));
-      Species.Add(new SpeciesInfos("ESER", "Eptesicus Serotinus", "Breitflügelfledermaus", 43, "", true, "FreqMin <= 26000", cEser));
+      Species.Add(new SpeciesInfos("ESER", "Eptesicus serotinus", "Breitflügelfledermaus", 43, "", true, "FreqMin <= 26000", cEser));
       Species.Add(new SpeciesInfos("HSAV", "Hypsugo savii", "Alpenfledermaus", 51, "", true, "", cHsav));
       Species.Add(new SpeciesInfos("MALC", "Myotis alcathoe", "Nymphenfledermaus", 19, "", true, "", cMalc));
       Species.Add(new SpeciesInfos("MBEC", "Myotis bechsteinii", "Bechsteinfledermaus", 28, "", true, "", cMbec));
@@ -768,12 +822,14 @@ namespace BatInspector
       Species.Add(new SpeciesInfos("PKUH", "Pipistrellus kuhlii", "Weißrandfledermaus", 55,"PNAT", true, "", cPnat));
       Species.Add(new SpeciesInfos("PNAT", "Pipistrellus nathusii", "Rauhautfledermaus", 55, "PKUH", true, "FreqMin < 41000", cPnat));
       Species.Add(new SpeciesInfos("PPIP", "Pipistrellus pipistrellus", "Zwergfledermaus", 61, "", true, "(FreqMin > 42000) && (FreqMin < 49000)", cPpip));
+      Species.Add(new SpeciesInfos("SOC_PPIP", "Pipistrellus pipistrellus Social", "Zwergfledermaus Sozial", 61, "", true, "", null));
       Species.Add(new SpeciesInfos("PPYG", "Pipistrellus pygmaeus", "Mückenfledermaus", 65,"", true, "FreqMin > 51000", cPpyg));
       Species.Add(new SpeciesInfos("PAUR", "Plecotus auritus", "Braunes Langohr", 69, "PAUS", true, "", cPaur));
       Species.Add(new SpeciesInfos("PAUS", "Plecotus austriacus", "Graues Langohr", 69, "PAUR", true, "", cPaur));
       Species.Add(new SpeciesInfos("RFER", "Rhinolophus ferrumequinum", "Große Hufeisennase", 77, "", true, "", cRfer));
       Species.Add(new SpeciesInfos("RHIP", "Rhinolophus hipposideros", "Kleine Hufeisennase", 79, "", true, "", cRhip));
       Species.Add(new SpeciesInfos("VMUR", "Vespertilio murinus", "Zweifarbfledermaus", 40, "", true, "", cVmur ));
+      Species.Add(new SpeciesInfos("Social", "Social", "Sozial", 1, "", true, "", null));
     }
 
     static private DocHelperRtf buildResultsOneSpec(CheckResult result, double lat, double lon, bool ok, bool localNames, RequestNavigateEventHandler evHandler)

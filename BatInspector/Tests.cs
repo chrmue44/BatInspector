@@ -36,17 +36,32 @@ namespace BatInspector
     public string Error;
   }
 
+  public delegate void dlgTestRun();
+  public struct TestRun
+  {
+    public dlgTestRun? dlg = null;
+    public bool runOnStartup = false;
+
+    public TestRun(dlgTestRun d, bool run)
+    {
+      dlg = d;
+      runOnStartup = run;
+    }
+  }
+
   public class Tests
   {
     ProcessRunner _proc;
     int _errors = 0;
     FormulaData[] _dataForm;
+    TestRun[] _tests;
+    string _wrkDir = "F:\\prj\\BatInspector\\scripts";
 
-  public Tests()
-  {
+    public Tests()
+    {
       _proc = new ProcessRunner();
       _dataForm = new FormulaData[]
-        {
+      {
         new FormulaData(1, "substr(\"ABCDE\",0,2)", "AB",""),
         new FormulaData(2, "substr(\"ABCDE\",3,2)", "DE",""),
         new FormulaData(3, "substr(\"ABCDE\",4,2)", "ARG2_OUT_OF_RANGE","ARG2_OUT_OF_RANGE"),
@@ -77,72 +92,77 @@ namespace BatInspector
         new FormulaData(28, "strListItem(\"abc;def;ghi\",3)","ARG2_OUT_OF_RANGE","ARG2_OUT_OF_RANGE"),
         new FormulaData(29, "replace(\"PAUR(56%)\",\"(\",\"](\")", "PAUR](56%)",""),
 
-        };
+      };
 
+
+      _tests = new TestRun[]
+      {
+        //    new TestRun(testBioAcoustics, false),
+        new TestRun(testFft, false),
+        new TestRun(testDenoising, false),
+        new TestRun(testActivityDiagr, false),
+        new TestRun(testNextStepDown, false),
+        new TestRun(testFindMatchingBrace, true),
+        new TestRun(() => testIf(_wrkDir), true),
+        new TestRun(() => testWhile(_wrkDir), true),
+        new TestRun(() => testFor(_wrkDir), true),
+        new TestRun(() => testParser(), true),
+        new TestRun(() => testCsvFuncs(_wrkDir), true),
+        new TestRun(() => testClassifier(), true),
+        new TestRun(testSumReport, true),
+        new TestRun(testHistogram, true),
+        new TestRun(testGpx, true),
+        new TestRun(testKml, true),
+        new TestRun(testLocfileTxt, true),
+        new TestRun(testTranslateFilter, true),
+        new TestRun(testGeoCalc, true),
+        new TestRun(testGetDateFromFilename, true),
+        new TestRun(testCsv, true),
+        new TestRun(testSimCall, false),
+        new TestRun(testReportModelBatdetect2, false),
+        new TestRun(testCreatePrjFromWavs, false),
+        new TestRun(updateSummaries, false),
+        new TestRun(() => adjustTimesInReport("F:/bat/2023/20230408_4_SW"), false),
+        new TestRun(() => testCreatePrjInfoFiles("F:/bat/2023/20230408_4_SW", 49.7670333333333, 8.63353333333333), false),
+        new TestRun(() => testQuery(), false),
+        new TestRun(testEffVal, true),
+        new TestRun(calcNoiseLevel, false),
+        new TestRun(testRulerTicks, true),
+        new TestRun(testRemoveSection, true),
+        new TestRun(testCheckSpecAtLocation, true),
+        new TestRun(testSplitWavs, false),
+        new TestRun(testCalcSnr, true),
+        new TestRun(testCreatePngCpp, false),
+        new TestRun(testCheckSpecies, true),
+        new TestRun(testGuano, false),
+        new TestRun(testElekonBra, false),
+        new TestRun(testAirAbsorbtion, true),
+        new TestRun(testMySql, false),
+        new TestRun(testFlacImport, false),
+        new TestRun(testCreateMicSpectrumFromNoiseFile, false),
+        new TestRun(testCryptKey, true),
+        new TestRun(() => testSoundEditApplyFreqResponse("20250428_210228", 1.0), false),
+        new TestRun(() => testSoundEditApplyFreqResponse("20250428_210836", 1.0), false),
+        new TestRun(() => testSoundEditApplyFreqResponse("20250428_noise", 1.0), false),
+      };
     }
+         /*
+        //checkIfWavFilesExist(); // not a test, a one time function
+        //fixAnnotationIds(); // not a test, a one time function
+        //testWriteModParams(); //not a test, a one time function
+        //adjustJsonIds(); //not a test, a one time function
+        //adjustJsonAnnotationCallsAtBorder(); //not a test, a one time function
+        //updatePrjsInMySqlDb();
+        //createSweep();
+    */
 
-    public void exec()
+    public int exec(bool all)
     {
-      string wrkDir = "F:\\prj\\BatInspector\\scripts";
-    //  string wrkDir = Path.Combine(AppParams.Inst.AppRootPath, "../../../scripts");
-      // testBioAcoustics();
-      //testFft();
-      //testDenoising();
-      //testActivityDiagr();
-      testNextStepDown();
-      testFindMatchingBrace();
-      testIf(wrkDir);
-      testWhile(wrkDir);
-      testFor(wrkDir);
-      testParser();
-      testCsvFuncs(wrkDir);
-      testClassifier();
-      testSumReport();
-      testHistogram();
-      testGpx();
-      testKml();
-      testLocfileTxt();
-      testTranslateFilter();
-      testGeoCalc();
-      testGetDateFromFilename();
-      testCsv();
-      //testSimCall();
-      //testReportModelBatdetect2();
-      //testCreatePrjFromWavs();
-      //updateSummaries();
-      //string prjName = "E:/bat/2023/20230408_4_SW";
-      //testCreatePrjInfoFiles(prjName, 49.7670333333333, 8.63353333333333);
-      //adjustTimesInReport(prjName);
-      //testQuery();
-      testEffVal();
-      //calcNoiseLevel();
-      testRulerTicks();
-      testRemoveSection();
-      testCheckSpecAtLocation();
-      //testSplitWavs();
-      testCalcSnr();
-    //  testCreatePngCpp();
-      testCheckSpecies();
-      //testGuano();
-      //testElekonBra();
-      testAirAbsorbtion();
-      //testMySql();
-      //testFlacImport();
-      testCryptKey();
-
-      //testCreateMicSpectrumFromNoiseFile();
-      //double soft = 1.0;
-      // testSoundEditApplyFreqResponse("20250428_210228", soft);
-      // testSoundEditApplyFreqResponse("20250428_210836", soft);
-      // testSoundEditApplyFreqResponse("20250428_noise", soft);
-
-      //checkIfWavFilesExist(); // not a test, a one time function
-      //fixAnnotationIds(); // not a test, a one time function
-      //testWriteModParams(); //not a test, a one time function
-      //adjustJsonIds(); //not a test, a one time function
-      //adjustJsonAnnotationCallsAtBorder(); //not a test, a one time function
-      //updatePrjsInMySqlDb();
-      //createSweep();
+      foreach (TestRun t in _tests)
+      {
+        if (all || t.runOnStartup)
+          t.dlg?.Invoke();
+      }
       
       if (_errors == 0)
       {
@@ -151,6 +171,7 @@ namespace BatInspector
       }
       else
         DebugLog.log("Tests failed", enLogType.INFO);
+      return _errors;
     }
 
 
@@ -554,7 +575,7 @@ namespace BatInspector
     private void testDenoising()
     {
       WavFile w = new WavFile();
-      string file = AppParams.DriveLetter + "bat\\2023\\Ententeich\\20230520_SW\\Records\\JA_N_20230520_212801.wav";
+      string file = AppParams.DriveLetter + "bat\\d\\2023\\Seeheim\\Ententeich\\20230520_SW\\Records\\JA_N_20230520_212801.wav";
       
       w.readFile(file);
       SoundEdit result = new SoundEdit((int)w.FormatChunk.Frequency, w.AudioSamples.Length);
@@ -821,7 +842,7 @@ namespace BatInspector
     private void calcNoiseLevel()
     {
       WavFile w = new WavFile();
-      w.readFile("G:\\bat\\2023\\TestRecording\\20230715\\Records\\20230715_224211.wav");
+      w.readFile("F:\\bat\\d\\2023\\TestRecording\\20230715\\Records\\20230715_224211.wav");
       double v = w.calcEffVoltage(0.1, 0.3);
       double db = Math.Log10(v) * 20;
       w.readFile("G:\\bat\\2023\\TestRecording\\20230715\\Records\\20230716_170418.wav");
@@ -859,21 +880,6 @@ namespace BatInspector
       }
     }
 
-    private void adjustJsonIds()
-    {
-      string dirName = "F:\\bat\\trainingBd2\\ann";
-      DirectoryInfo dir = new DirectoryInfo(dirName);
-      FileInfo[] files = dir.GetFiles();
-      foreach(FileInfo file in files)
-      {
-        Bd2AnnFile? f = Bd2AnnFile.loadFrom(file.FullName);
-        if (f != null)
-        {
-          f.id = file.Name.Replace(".json", "");
-          f.save();
-        }
-      }
-    }
 
     private void adjustJsonAnnotationCallsAtBorder()
     {
@@ -1236,22 +1242,6 @@ namespace BatInspector
     }
 
    
-    private void fixAnnotationIds()
-    {
-      //      string[] dirs = { "Bbar", "Enil", "Eser", "Hsav", "Malc", "Mbec", "Mbra", "Mdas","Mdau","Mema", "Mmyo", "Mmys", "Mnat","Nlei",
-      //                        "Nnoc", "Pkuh", "Plecotus", "Pnat", "Ppip", "Ppyg", "Rfer", "Rhip", "Vmur" };
-      string[] dirs = { "ann" };
-      string root = "F:\\bat\\trainingBd2";
-      foreach (string dir in dirs)
-      {
-        //string[] files = Directory.GetFiles(Path.Combine(root, dir, "annotations"), "*.json");
-        string[] files = Directory.GetFiles(Path.Combine(root, dir), "*.json");
-        foreach (string fileName in files)
-        {
-          Bd2AnnFile.checkAndFixId(fileName);
-        }
-      }
-    }
 
     private void checkIfWavFilesExist()
     {
@@ -1290,10 +1280,10 @@ namespace BatInspector
       assert($"date {name3}", t == new DateTime(2024, 6, 13, 2, 58, 03));
       string name4 = "B1 - N - 20211213_095008.wav";
       t = PrjMetaData.getDateTimeFromFileName(name4);
-      assert($"date {name3}", t == new DateTime(2021, 12, 13, 9, 50, 08));
+      assert($"date {name4}", t == new DateTime(2021, 12, 13, 9, 50, 08));
       string name5 = "20210413_115008.wav";
       t = PrjMetaData.getDateTimeFromFileName(name5);
-      assert($"date {name3}", t == new DateTime(2021, 04, 13, 11, 50, 08));
+      assert($"date {name5}", t == new DateTime(2021, 04, 13, 11, 50, 08));
     }
 
     private void testCheckSpecies()

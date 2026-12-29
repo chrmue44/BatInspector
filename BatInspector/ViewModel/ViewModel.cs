@@ -190,7 +190,7 @@ namespace BatInspector
       species.Add("Myotis");
       species.Add("Nyctaloid");
       species.Add("Plecotus");
-      species.Add("Social");
+   //   species.Add("Social"); now in batInfo.json
       species.Add("?");
 
       _filter = new Filter(species);
@@ -219,6 +219,14 @@ namespace BatInspector
       {
         foreach (string sp in reg.Species)
           speciesList.Add(sp);
+        // social calls: generic "Social" and SOC_xxx of the species occurring in the region
+        foreach (SpeciesInfos si in _speciesInfos)
+        {
+          if ((si.Abbreviation.ToLower() == "social") ||
+              (si.Abbreviation.StartsWith(BatInspector.SpeciesInfos.SOCIAL_PREFIX) &&
+               reg.Species.Exists(x => x.ToLower() == BatInspector.SpeciesInfos.getBaseSpecies(si.Abbreviation).ToLower())))
+            speciesList.Add(si.Abbreviation);
+        }
       }
       else
       {
@@ -231,7 +239,7 @@ namespace BatInspector
         speciesList.Add("Plecotus");
       }
       speciesList.Add("?");
-      speciesList.Add("Social");
+   //   speciesList.Add("Social"); now in batInfo.json
       speciesList.Add("todo");
       return speciesList.ToArray();
     }
@@ -244,8 +252,16 @@ namespace BatInspector
       {
         foreach (string sp in reg.Species)
         { 
-          SpeciesInfos? si = BatInspector.SpeciesInfos.findLatin(sp, SpeciesInfos);
+          SpeciesInfos? si = BatInspector.SpeciesInfos.findAbbreviation(sp, SpeciesInfos);
           if(si != null)
+            speciesList.Add(si);
+        }
+        // social calls: generic "Social" and SOC_xxx of the species occurring in the region
+        foreach (SpeciesInfos si in _speciesInfos)
+        {
+          if ((si.Abbreviation.ToLower() == "social") ||
+              (si.Abbreviation.StartsWith(BatInspector.SpeciesInfos.SOCIAL_PREFIX) &&
+               reg.Species.Exists(x => x.ToLower() == BatInspector.SpeciesInfos.getBaseSpecies(si.Abbreviation).ToLower())))
             speciesList.Add(si);
         }
       }
@@ -260,7 +276,7 @@ namespace BatInspector
         speciesList.Add(new SpeciesInfos("Myotis","Myotis","Myotis",1,"",false, "", null));
       }
       speciesList.Add(new SpeciesInfos("?","?","?",1, "", false, "", null));
-      speciesList.Add(new SpeciesInfos("Social", "Social", "Sozialruf", 1, "", false, "", null));
+    //  speciesList.Add(new SpeciesInfos("Social", "Social", "Sozialruf", 1, "", false, "", null));
       speciesList.Add(new SpeciesInfos("todo", "todo", "todo", 1, "", false, "", null));
       return speciesList.ToArray();
     }

@@ -14,7 +14,6 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
-using System.Windows;
 using System.Xml.Serialization;
 
 
@@ -732,18 +731,27 @@ namespace BatInspector
       return retVal;
     }
 
-    private static void importFlacFiles(string[] files, string wavDir, PrjInfo info)
+    /// <returns>successfully imported source files</returns>
+    private static string[] importFlacFiles(string[] files, string wavDir, PrjInfo info)
     {
+      // key: file in project. If two source files have the same name, only the last one is contained in the project
+      Dictionary<string, string> imported = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
       foreach (string file in files)
       {
         string name = Path.GetFileName(file);
         string dest = Path.Combine(wavDir, name);
-        dest = dest.Replace(".flac", AppParams.EXT_WAV);
+        dest = Path.ChangeExtension(dest, AppParams.EXT_WAV);
         WavFile wavFile = new WavFile();
         wavFile.importFlac(file, true);
         if (wavFile.AudioSamples.Length > 2048)
         {
-          wavFile.saveFileAs(dest);
+          if (wavFile.saveFileAs(dest) != 0)
+          {
+            DebugLog.log($"file {name} not imported, error writing {dest}", enLogType.ERROR);
+            imported.Remove(dest);
+            continue;
+          }
+          imported[dest] = file;
           DateTime time = PrjMetaData.getDateTimeFromFileName(file);
           double[] pos = new double[2];
           pos[0] = info.Latitude;
@@ -753,11 +761,14 @@ namespace BatInspector
         else
           DebugLog.log($"file {name} not imported because it is too short", enLogType.INFO);
       }
-
+      return imported.Values.ToArray();
     }
 
-    private static void importRawFiles(string[] files, string wavDir, PrjInfo info)
+    /// <returns>successfully imported source files</returns>
+    private static string[] importRawFiles(string[] files, string wavDir, PrjInfo info)
     {
+      // key: file in project. If two source files have the same name, only the last one is contained in the project
+      Dictionary<string, string> imported = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
       RawImportParams pars = new RawImportParams()
       {
         SampleRate = 500000,
@@ -769,12 +780,18 @@ namespace BatInspector
       {
         string name = Path.GetFileName(file);
         string dest = Path.Combine(wavDir, name);
-        dest = dest.Replace(".raw", AppParams.EXT_WAV);
+        dest = Path.ChangeExtension(dest, AppParams.EXT_WAV);
         WavFile wavFile = new WavFile();
         wavFile.importRaw(file, pars);
         if (wavFile.AudioSamples.Length > 2048)
         {
-          wavFile.saveFileAs(dest);
+          if (wavFile.saveFileAs(dest) != 0)
+          {
+            DebugLog.log($"file {name} not imported, error writing {dest}", enLogType.ERROR);
+            imported.Remove(dest);
+            continue;
+          }
+          imported[dest] = file;
           DateTime time = PrjMetaData.getDateTimeFromFileName(file);
           double[] pos = new double[2];
           pos[0] = info.Latitude;
@@ -783,6 +800,28 @@ namespace BatInspector
         }
         else
           DebugLog.log($"file {name} not imported because it is too short", enLogType.INFO);
+      }
+      return imported.Values.ToArray();
+    }
+
+    /// <summary>
+    /// check if there are recordings in a directory (including all sub directories)
+    /// </summary>
+    private static bool containsRecordings(string dir)
+    {
+      string[] extensions = { AppParams.EXT_WAV, ".raw", ".flac" };
+      try
+      {
+        int count = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Count(
+                                f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
+        if (count > 0)
+          DebugLog.log($"{count} recording(s) in '{dir}' not transferred to the project, source directory is kept", enLogType.WARNING);
+        return count > 0;
+      }
+      catch (Exception ex)
+      {
+        DebugLog.log($"unable to check '{dir}' for remaining recordings, source directory is kept: {ex.Message}", enLogType.WARNING);
+        return true;
       }
     }
 
@@ -1026,6 +1065,7 @@ namespace BatInspector
     /// <param name="info">parameters to specify project</param>
     /// <param name="regions"></param>
     /// <param name="speciesInfo"></param>
+    /// <returns>true if a project was created</returns>
     public static bool createPrjFromWavs(PrjInfo info, ModelParams modelParams, bool askIfTimeFromFile = true)
     {
       Stopwatch t = new Stopwatch();
@@ -1041,6 +1081,7 @@ namespace BatInspector
         DebugLog.log($"start creating project(s): {info.Name} at {t.Elapsed}", enLogType.INFO);
         string[] files;
         string soundFileExtension = "";
+        bool removeSrcDir = false;
 
         files = findSoundFiles(info, out soundFileExtension);
         if (files.Length > 0)
@@ -1049,11 +1090,9 @@ namespace BatInspector
           if (!ok & askIfTimeFromFile)
           {
             t.Stop();
-            MessageBoxResult res = System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.MsgDatTimeError,
-                                                   BatInspector.Properties.MyResources.msgQuestion,
-                                                   MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            bool useFileDate = UserQuestion.ask(enQuestion.USE_FILE_DATE);
             t.Start();
-            if (res != MessageBoxResult.OK)
+            if (!useFileDate)
               return false;
           }
         }
@@ -1064,12 +1103,21 @@ namespace BatInspector
           DebugLog.log($"copy wav files... at {t.Elapsed}", enLogType.INFO);
           string fullDir = Path.Combine(info.DstDir, info.Name);
           createPrjDirStructure(fullDir, out string wavDir, info.WavSubDir);
+          string[] importedFiles = new string[0];
           if (soundFileExtension == "*.wav")
             Utils.copyFiles(files, wavDir, info.RemoveSource);
           else if (soundFileExtension == "*.raw")
-            importRawFiles(files, wavDir, info);
+            importedFiles = importRawFiles(files, wavDir, info);
           else if (soundFileExtension == "*.flac")
-            importFlacFiles(files, wavDir, info);
+            importedFiles = importFlacFiles(files, wavDir, info);
+
+          // WAV files have been moved, converted files still have to be deleted
+          if (info.RemoveSource && (info.SrcDir != fullDir))
+          {
+            foreach (string file in importedFiles)
+              File.Delete(file);
+            removeSrcDir = !containsRecordings(info.SrcDir);
+          }
 
           string[] xmlFiles = getSelectedFiles(info, "*.xml");
           DebugLog.log($"copy xml files... at {t.Elapsed}", enLogType.INFO);
@@ -1080,14 +1128,14 @@ namespace BatInspector
           DirectoryInfo dir = new DirectoryInfo(fullDir);
           DebugLog.log($"creating project... at {t.Elapsed}", enLogType.INFO);
           prj.fillFromDirectory(dir, info.WavSubDir, info.Notes, info.Location);
-          // copy location files is present
+          // copy location files if present, they are still needed in the source directory if there are recordings left
           DebugLog.log($"copy location files... at {t.Elapsed}", enLogType.INFO);
           string[] gpxFiles = Directory.GetFiles(info.SrcDir, "*.gpx");
-          Utils.copyFiles(gpxFiles, prj.PrjDir, info.RemoveSource);
+          Utils.copyFiles(gpxFiles, prj.PrjDir, removeSrcDir);
           string[] kmlFiles = Directory.GetFiles(info.SrcDir, "*.kml");
-          Utils.copyFiles(kmlFiles, prj.PrjDir, info.RemoveSource);
+          Utils.copyFiles(kmlFiles, prj.PrjDir, removeSrcDir);
           string[] txtFiles = Directory.GetFiles(info.SrcDir, "*.txt");
-          Utils.copyFiles(txtFiles, prj.PrjDir, info.RemoveSource);
+          Utils.copyFiles(txtFiles, prj.PrjDir, removeSrcDir);
 
           // for raws info files get created in importRawFiles()
           if (!info.IsProjectFolder && (soundFileExtension == "*.wav"))
@@ -1103,9 +1151,13 @@ namespace BatInspector
           splitFiles(prj, info);
         }
         else
-          DebugLog.log("No WAV files in directory " + info.SrcDir, enLogType.ERROR);
+        {
+          // do not continue, the source directory must not be removed in this case
+          DebugLog.log("No matching sound files in directory " + info.SrcDir, enLogType.ERROR);
+          return false;
+        }
         // remove src project
-        if (info.RemoveSource && (info.SrcDir != Path.Combine(info.DstDir, info.Name)))
+        if (removeSrcDir)
           Directory.Delete(info.SrcDir, true);
         DebugLog.log($"creation of project done at {t.Elapsed}", enLogType.INFO);
       }
@@ -1720,10 +1772,7 @@ namespace BatInspector
           {
             if (!msgBoxShown)
             {
-              MessageBoxResult res = System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.ProjectmsgReplaceInfo,
-                                                   BatInspector.Properties.MyResources.msgQuestion,
-                                                   MessageBoxButton.YesNo, MessageBoxImage.Question);
-              if (res == MessageBoxResult.Yes)
+              if (UserQuestion.ask(enQuestion.REPLACE_INFO_FILES))
               {
                 replaceAll = true;
                 DebugLog.log("replacing existing xml files...", enLogType.INFO);

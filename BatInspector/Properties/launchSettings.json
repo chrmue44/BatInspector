@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "BatInspector": {
+      "commandName": "Project",
+      "debugEngines": "managed,native"
+    }
+  }
+}

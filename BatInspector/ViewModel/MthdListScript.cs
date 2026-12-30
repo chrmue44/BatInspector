@@ -171,8 +171,38 @@ namespace BatInspector
       addMethod(new FuncTabItem("isNear", isNear));
       _scriptHelpTab.Add(new HelpTabItem("isNear", "checks distance between to points is smaller than certain value",
                       new List<string> { "1: pos 1 latitude", "2: pos 1 longitude", "3: pos 2 latitude", "4: pos 2 longitude", "5: distance [m]" }, new List<string> { "1: error code" }));
+      addMethod(new FuncTabItem("setAnswer", setAnswer));
+      _scriptHelpTab.Add(new HelpTabItem("setAnswer", "answer a question in advance, it will not be asked while the script is running. Questions: " + UserQuestion.getHelp(),
+                      new List<string> { "1: name of question (string)", "2: answer (TRUE, FALSE, \"yes\" or \"no\")" }, new List<string> { "1: error code" }));
+    }
 
-
+    static tParseError setAnswer(List<AnyType> argv, out AnyType result)
+    {
+      tParseError err = tParseError.SUCCESS;
+      result = new AnyType();
+      if (argv.Count == 2)
+      {
+        argv[0].changeType(AnyType.tType.RT_STR);
+        string answer;
+        if (argv[1].getType() == AnyType.tType.RT_STR)
+          answer = argv[1].getString();
+        else
+        {
+          argv[1].changeType(AnyType.tType.RT_BOOL);
+          answer = argv[1].getBool() ? "yes" : "no";
+        }
+        if (!UserQuestion.parse(argv[0].getString(), answer, out enQuestion id, out bool value, out string errText))
+        {
+          DebugLog.log("setAnswer: " + errText, enLogType.ERROR);
+          err = tParseError.ARG1_OUT_OF_RANGE;
+        }
+        else if (!UserQuestion.setScriptAnswer(id, value))
+          err = tParseError.RESSOURCE;
+      }
+      else
+        err = tParseError.NR_OF_ARGUMENTS;
+      result.assignInt64((long)err);
+      return err;
     }
 
     static tParseError setTxtLocfilePars(List<AnyType> argv, out AnyType result)
@@ -320,7 +350,11 @@ namespace BatInspector
       {
         ModelParams modelParams = App.Model.DefaultModelParams[App.Model.getModelIndex(AppParams.Inst.DefaultModel)];
 
-        Project.createPrjFromWavs(info, modelParams);
+        if (!Project.createPrjFromWavs(info, modelParams))
+        {
+          DebugLog.log($"createPrjFromFiles: project '{info.Name}' was not created", enLogType.ERROR);
+          err = tParseError.RESSOURCE;
+        }
       }
       result.assignInt64((long)err);
       return err;

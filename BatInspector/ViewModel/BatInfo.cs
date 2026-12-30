@@ -374,9 +374,7 @@ namespace BatInspector
         {
           if (File.GetLastWriteTime(dstFileName) < File.GetLastWriteTime(srcFileName))
           {
-            MessageBoxResult res = System.Windows.MessageBox.Show(MyResources.msgNewVerBatInfo,
-               BatInspector.Properties.MyResources.msgQuestion, MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (res == MessageBoxResult.Yes)
+            if (UserQuestion.ask(enQuestion.UPDATE_BAT_INFO))
               File.Copy(srcFileName, dstFileName, true);
           }
         }

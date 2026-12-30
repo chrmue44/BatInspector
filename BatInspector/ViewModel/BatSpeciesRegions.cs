@@ -14,7 +14,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
-using System.Windows;
 
 namespace BatInspector
 {
@@ -130,9 +129,7 @@ namespace BatInspector
         {
           if (File.GetLastWriteTime(dstFileName) < File.GetLastWriteTime(srcFileName))
           {
-            MessageBoxResult res = System.Windows.MessageBox.Show(MyResources.msgNewVerBatRegions,
-               BatInspector.Properties.MyResources.msgQuestion, MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (res == MessageBoxResult.Yes)
+            if (UserQuestion.ask(enQuestion.UPDATE_BAT_REGIONS))
               File.Copy(srcFileName, dstFileName, true);
           }
         }

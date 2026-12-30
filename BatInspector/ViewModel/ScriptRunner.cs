@@ -6,6 +6,7 @@
  *              Licence:  CC BY-NC 4.0 
  ********************************************************************************/
 
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -27,6 +28,7 @@ namespace BatInspector
     BaseCommands[] _cmds;
     string _wrkDir;
     MthdListScript _mthdListScript;
+    ConcurrentDictionary<enQuestion, bool> _answers = new ConcurrentDictionary<enQuestion, bool>();  // set by the script
 
     public VarList VarList { get { return _parser.VarTable.VarList; } }
     public List<ScriptItem> Scripts { get { return AppParams.Inst.ScriptInventory.Scripts; } }
@@ -62,7 +64,7 @@ namespace BatInspector
       string[] lines = new string[1];
       lines[0] = cmd;
 
-      _parser.ParseLines(lines);
+      UserQuestion.runWithScriptAnswers(_answers, () => _parser.ParseLines(lines));
       string res = _parser.VarTable.GetValue(Parser.ERROR_LEVEL);
       DebugLog.log("ConsoleCmd:" + cmd + ": " + res, enLogType.INFO);
     }
@@ -94,12 +96,12 @@ namespace BatInspector
 
     public void debugOneStep(dlgFinishExecution dlgFinish)
     {
-      _parser.step(dlgFinish);
+      UserQuestion.runWithScriptAnswers(_answers, () => _parser.step(dlgFinish));
     }
 
     public void continueDebugging(dlgFinishExecution update)
     {
-      _parser.continueDebugging(update);
+      UserQuestion.runWithScriptAnswers(_answers, () => _parser.continueDebugging(update));
     }
 
     public void breakDebugging()
@@ -115,10 +117,10 @@ namespace BatInspector
       {
         initScriptVars(initVars);
         if (background)
-          _parser.StartParsing(fileName1);
+          UserQuestion.runWithScriptAnswers(_answers, () => _parser.StartParsing(fileName1));
         else
         {
-          retVal = _parser.ParseScript(fileName1);
+          UserQuestion.runWithScriptAnswers(_answers, () => retVal = _parser.ParseScript(fileName1));
           if (_parser.VarTable.GetValue(Parser.ERROR_LEVEL) != "0")
             retVal = 2;
           if ((_parser.VarTable.GetValue(Parser.RET_VALUE) != "") &&
@@ -246,6 +248,7 @@ namespace BatInspector
 
     private void initScriptVars(bool initVars)
     {
+      _answers.Clear();
       if (initVars)
         _parser.VarTable.VarList.init();
       SetVariable(AppParams.VAR_WRK_DIR, _wrkDir);

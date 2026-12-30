@@ -1349,8 +1349,7 @@ namespace BatInspector
 
           if (analysis.Files.Count == 0)
           {
-            MessageBoxResult res = System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.QueryReportMissing, BatInspector.Properties.MyResources.Warning, MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            retVal = res == MessageBoxResult.Yes;
+            retVal = UserQuestion.ask(enQuestion.SKIP_MISSING_REPORT);
           }
           else
           {

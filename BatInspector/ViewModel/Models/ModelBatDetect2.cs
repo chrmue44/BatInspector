@@ -14,7 +14,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Windows;
 using System.Windows.Media.Animation;
 
 
@@ -77,7 +76,7 @@ namespace BatInspector
         {
           string logName = wrkDir + "/files.txt";
           File.WriteAllText(logName, _listOfFiles);
-          System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.MsgErrorBd2, BatInspector.Properties.MyResources.Error, MessageBoxButton.OK, MessageBoxImage.Exclamation);
+          UserQuestion.showError(BatInspector.Properties.MyResources.MsgErrorBd2);
         }
       }
       catch

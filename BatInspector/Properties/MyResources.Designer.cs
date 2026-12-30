@@ -4687,7 +4687,9 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Date and time could not be extracted from the file name.\n If you continue the date of file creation will be chosen (may not be the same as recording time!) \n Continue? ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die Date and time could not be extracted from the file name.
+        ///If you continue the date of file creation will be chosen (may not be the same as recording time!)
+        ///Continue? ähnelt.
         /// </summary>
         public static string MsgDatTimeError {
             get {

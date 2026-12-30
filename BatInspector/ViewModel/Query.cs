@@ -319,8 +319,7 @@ namespace BatInspector
       string lastFileName = "";
       if (analysis.Files.Count == 0)
       {
-        Task<bool> t = App.MainWin.showMsg(BatInspector.Properties.MyResources.QueryReportMissing, BatInspector.Properties.MyResources.Warning, MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        retVal = t.Result;
+        retVal = UserQuestion.ask(enQuestion.SKIP_MISSING_REPORT);
       }
       else
       {

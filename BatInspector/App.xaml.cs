@@ -50,6 +50,12 @@ namespace BatInspector
                            AppParams.PROG_DAT_DIR, "log");
         DebugLog.setLogDelegate(null, null, null, appDataPath);
 
+        // has to be known before AppParams.load(), questions may already be asked there
+        if (_args.Length == 0)
+          UserQuestion.Dialog = new UserDialog();
+        else
+          CmdLine.readAnswers(_args, out _);  // errors are reported in CmdLine.main()
+
         AppParams.load();
         Model = new ViewModel();
         if (_args.Length == 0)

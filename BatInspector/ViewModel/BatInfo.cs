@@ -12,10 +12,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
-using System.Windows;
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Navigation;
 
 
 namespace BatInspector
@@ -830,140 +826,33 @@ namespace BatInspector
       Species.Add(new SpeciesInfos("Social", "Social", "Sozial", 1, "", true, "", null));
     }
 
-    static private DocHelperRtf buildResultsOneSpec(CheckResult result, double lat, double lon, bool ok, bool localNames, RequestNavigateEventHandler evHandler)
+    /// <summary>
+    /// try to reduce the possible species of a call to a common result
+    /// </summary>
+    /// <param name="results">possible species, see checkBatSpecies()</param>
+    /// <param name="localNames">true: use local names instead of abbreviations</param>
+    /// <returns>species, group of species, genus, "Nyctaloid" or UNKNOWN; empty if there are less than two possible species</returns>
+    static public string summarizeResults(List<CheckResult> results, bool localNames)
     {
-      DocHelperRtf doc = new DocHelperRtf();
-      SolidColorBrush color;
-      string id;
-      switch (result.Identifiable)
-      {
-        case enIdentifiable.CHARACTERISTIC:
-          id = MyResources.BatInfoChar;
-          color = new SolidColorBrush(Colors.LightGreen);
-          break;
-        case enIdentifiable.PARTLY:
-          id = MyResources.BatInfoPartly;
-          color = new SolidColorBrush(Colors.Yellow);
-          break;
-        default:
-        case enIdentifiable.NO:
-          color = new SolidColorBrush(Colors.Orange);
-          id = MyResources.BatInfoNoIdent;
-          break;
-      }
-      string reg = App.Model.Regions.occursAtLocation(result.Species.Abbreviation, lat, lon) ? "" : $"({MyResources.NotRegional})";
-      string spec = localNames ? result.Species.Local : result.Species.Abbreviation;
-      doc.addText($"{MyResources.BatInfoTestFor} {spec}   ");
-      doc.addHyperlink("PDF", AppDomain.CurrentDomain.BaseDirectory + result.PdfName + $"#page={result.PageNr}", evHandler);
-      doc.addText("\n\n");
-      if (ok)
-        doc.addText($"{MyResources.Confidence}: {(int)(result.Score / result.MaxScore * 100)}% \n\n");
-      doc.addText(result.AdditionalInfo);
-      return doc;
-    }
+      if (results.Count < 2)
+        return "";
 
-    static private DocHelperRtf buildResults(List<CheckResult> results, double lat, double lon, bool localNames, 
-                                             RequestNavigateEventHandler? evHandler)
-    {
-      DocHelperRtf doc = new  DocHelperRtf();
+      // similar species
+      if ((results.Count == 2) && (results[0].Species.Abbreviation == results[1].Species.NotDistinguishableFrom))
+        return $"{results[0].getSpeciesName(localNames)}/{results[1].getSpeciesName(localNames)}";
 
-      // sum up test results
-      foreach (CheckResult r in results)
-      {
-        string id = "";
-        /*SolidColorBrush color;
-        switch (r.Identifiable)
-        {
-          case enIdentifiable.CHARACTERISTIC:
-            id = MyResources.BatInfoChar;
-            color = new SolidColorBrush(Colors.LightGreen);
-            break;
-          case enIdentifiable.PARTLY:
-            id = MyResources.BatInfoPartly;
-            color = new SolidColorBrush(Colors.Yellow);
-            break;
-          default:
-          case enIdentifiable.NO:
-            color = new SolidColorBrush(Colors.Orange);
-            id = MyResources.BatInfoNoIdent;
-            break;
-        }*/
-        string reg = App.Model.Regions.occursAtLocation(r.Species.Abbreviation, lat, lon) ? "" : $"({MyResources.NotRegional})";
-        string spec = localNames ? r.Species.Local : r.Species.Abbreviation;
-        doc.addText("\n");
-        spec += $" [{(int)(r.Score / r.MaxScore * 100)}%]";
-        doc.addText(spec, true, false, new SolidColorBrush(Colors.Black));
-        if (r.Unambiguous)
-          doc.addText($": {reg} {MyResources.Unambiguous} {r.AdditionalInfo} -- {MyResources.BatInfo_buildResults_See}: ");
-        else
-          doc.addText($": {reg} {id}, {r.AdditionalInfo} -- {MyResources.BatInfo_buildResults_See}: ");
-        doc.addHyperlink("PDF", AppDomain.CurrentDomain.BaseDirectory + r.PdfName + $"#page={r.PageNr}", evHandler);
-      }
+      // if not similar or more than two, try to reduce to genus
+      List<CheckResult> regional = results.Where(r => r.OccursAtLocation).ToList();
+      if (regional.Select(r => r.Species.Abbreviation).Distinct().Count() == 1)
+        return regional[0].getSpeciesName(localNames);
 
-      doc.addText("\n");
-      if (results.Count == 0)
-        // nothing found
-        doc.addText(BatInspector.Properties.MyResources.msgNoMatchingCriteria);
-      else
-      {
-        if (results.Count > 1)
-        {
-          List<string> listGenus = new List<string>();
-          List<SpeciesInfos> listSpecies = new List<SpeciesInfos>();
-          doc.addText("===>\n");
-
-          // try to find similar species
-          bool stop = false;
-          if ((results.Count == 2) && (results[0].Species.Abbreviation == results[1].Species.NotDistinguishableFrom))
-          {
-            if (localNames)
-              doc.addText($"{results[0].Species.Local}/{results[1].Species.Local}", true);
-            else
-              doc.addText($"{results[0].Species.Abbreviation}/{results[1].Species.Abbreviation}", true);
-            stop = true;
-          }
-
-          // if not similar or more than two, try to reduce to genus
-          if (!stop)
-          {
-            foreach (CheckResult r in results)
-            {
-              string? genus = listGenus.Find(x => x == r.Species.getGenus());
-              if ((genus == null) && App.Model.Regions.occursAtLocation(r.Species.Abbreviation, lat, lon))
-                listGenus.Add(r.Species.getGenus());
-              SpeciesInfos? spec = listSpecies.Find(x => x.Abbreviation == r.Species.Abbreviation);
-              if ((spec == null) && App.Model.Regions.occursAtLocation(r.Species.Abbreviation, lat, lon))
-                listSpecies.Add(r.Species);
-            }
-            if (listSpecies.Count == 1)
-            {
-              if (localNames)
-                doc.addText(listSpecies[0].Local, true);
-              else
-                doc.addText(listSpecies[0].Abbreviation, true);
-            }
-            else
-            {
-              if (listGenus.Count == 1)
-                doc.addText(listGenus[0], true);
-              else
-              {
-                if (
-                     ((listGenus.Find(x => x == "Nyctalus") != null) || 
-                     (listGenus.Find(x => x == "Eptesicus") != null)) &&
-                     (listGenus.Find(x => x == "Myotis") == null) &&
-                     (listGenus.Find(x => x == "Vespertilio") == null) &&
-                     (listGenus.Find(x => x == "Barbastella") == null)
-                    )
-                  doc.addText("Nyctaloid", true);
-                else
-                  doc.addText("?");
-              }
-            }
-          }
-        }
-      }
-      return doc;
+      List<string> genus = regional.Select(r => r.Species.getGenus()).Distinct().ToList();
+      if (genus.Count == 1)
+        return genus[0];
+      if ((genus.Contains("Nyctalus") || genus.Contains("Eptesicus")) &&
+          !genus.Contains("Myotis") && !genus.Contains("Vespertilio") && !genus.Contains("Barbastella"))
+        return "Nyctaloid";
+      return UNKNOWN;
     }
 
 
@@ -1012,7 +901,13 @@ namespace BatInspector
     }
 
 
-    class CheckResult : IComparable<CheckResult>
+    /// <summary> result of summarizeResults() if there is no common genus </summary>
+    public const string UNKNOWN = "?";
+
+    /// <summary>
+    /// result of the comparison of a call with one species
+    /// </summary>
+    public class CheckResult : IComparable<CheckResult>
     {
       public SpeciesInfos Species { get; set; } = new SpeciesInfos("", "", "", 0, "", false, "", null);
       public enIdentifiable Identifiable { get; set; }
@@ -1022,6 +917,31 @@ namespace BatInspector
       public int PageNr { get; set; }
       public double MaxScore { get; set; }
       public double Score { get; set; }
+
+      /// <summary> true: call characteristic fits and all known values are within the range of the species </summary>
+      public bool Ok { get; set; }
+
+      /// <summary> true: species occurs in the region where the call was recorded </summary>
+      public bool OccursAtLocation { get; set; }
+
+      /// <summary> criteria that make the species unambiguous, only set by checkAgainstOneSpecies() </summary>
+      public string UniqueCriteria { get; set; } = "";
+
+      /// <summary> confidence [%], 0 if the species doesn't match </summary>
+      public int Confidence 
+      { 
+        get 
+        {
+          if (Unambiguous)
+            return 100;
+          return Ok && (MaxScore > 0) ? (int)(Score / MaxScore * 100) : 0;
+        }
+      }
+
+      public string getSpeciesName(bool localName)
+      {
+        return localName ? Species.Local : Species.Abbreviation;
+      }
 
       int IComparable<CheckResult>.CompareTo(CheckResult? other)
       {
@@ -1036,13 +956,16 @@ namespace BatInspector
       }
     }
 
-    static public FlowDocument checkAgainstOneSpecies(CallData call, string speciesToTest, List<SpeciesInfos> species, double lat, double lon, bool includeUnidentifiable, bool localNames, RequestNavigateEventHandler evHandler) 
+    /// <summary>
+    /// compare a call with a single species
+    /// </summary>
+    /// <param name="speciesToTest">abbreviation or local name, see localNames</param>
+    static public CheckResult checkAgainstOneSpecies(CallData call, string speciesToTest, List<SpeciesInfos> species, double lat, double lon, bool includeUnidentifiable, bool localNames)
     {
       string info = "";
       bool foundChar = false;
       bool foundDuration = false;
       bool foundSpecies = false;
-      bool ok = true;
       CheckResult res = new CheckResult();
       foreach (SpeciesInfos s in species)
       {
@@ -1054,17 +977,24 @@ namespace BatInspector
           bool verbose = true;
           foundSpecies = true;
           res.Species = s;
+          res.OccursAtLocation = App.Model.Regions.occursAtLocation(s.Abbreviation, lat, lon);
+          // the link to the description is also needed if the call doesn't match
+          res.PdfName = s.getGenus() == "Myotis" ? AppParams.BAT_INFO2_PDF : AppParams.BAT_INFO1_PDF;
+          res.PageNr = s.PageNr;
           if (s.CheckData != null)
           {
             foreach (CheckData check in s.CheckData)
             {
-              ok = true;
+              bool ok = true;
               if (!includeUnidentifiable && check.Identifiable == enIdentifiable.NO)
                 continue;
 
               if (check.CallCharacteristic != call.CallCharacteristic)
                 continue;
               foundChar = true;
+              // each data set is rated separately
+              res.Score = 0;
+              res.MaxScore = 0;
               if (s.getGenus() == "Myotis")
               {
                 foundDuration |= checkParameter(call.Duration, check.Duration, MyResources.Duration, "ms", ref info, res, verbose, true);
@@ -1098,21 +1028,21 @@ namespace BatInspector
                 info = info.Replace(", ", "\n");
                 ok &= checkParameter(call.FreqMk, check.FreqMk, "Fmk", "kHz", ref info, res, verbose, true);
               }
-              res.Species = s;
               res.Identifiable = check.Identifiable;
-              res.PdfName = s.getGenus() == "Myotis" ? AppParams.BAT_INFO2_PDF : AppParams.BAT_INFO1_PDF;
-              res.PageNr = s.PageNr;
-              string addInfo = "";
               if (ok)
               {
-                res.Unambiguous = checkUniqueness(s.Abbreviation, call, ref addInfo);
+                res.Ok = true;
+                string criteria = "";
+                res.Unambiguous = checkUniqueness(s.Abbreviation, call, ref criteria);
                 if (res.Unambiguous)
+                {
                   res.Score = res.MaxScore;
-                addInfo += " " + info;
-                res.AdditionalInfo = addInfo;
+                  res.UniqueCriteria = criteria;
+                }
                 break;
               }
-              else if (foundDuration)
+              // unknown duration: one of the other data sets may match
+              else if (foundDuration && (call.Duration >= 0))
                 break;
             }
           }
@@ -1127,17 +1057,16 @@ namespace BatInspector
       {
         info += MyResources.BatInfoCallChar + "\n";
       }
-      else 
-      {
-      } 
       res.AdditionalInfo = info;
-      DocHelperRtf doc = buildResultsOneSpec(res, lat, lon, ok, localNames, evHandler);
-      return doc.Doc;
+      return res;
     }
 
-    static public FlowDocument checkBatSpecies(CallData call, List<SpeciesInfos> species, double lat, double lon, bool verbose, 
-                                               bool includeUnidentifiable, 
-                                               bool localNames, RequestNavigateEventHandler? evHandler, out string[] possSpecies)
+    /// <summary>
+    /// search all species a call may belong to
+    /// </summary>
+    /// <returns>possible species, the best matching one first</returns>
+    static public List<CheckResult> checkBatSpecies(CallData call, List<SpeciesInfos> species, double lat, double lon, bool verbose, 
+                                                    bool includeUnidentifiable)
     {      
       List<CheckResult> results = new List<CheckResult>(); 
 
@@ -1174,6 +1103,8 @@ namespace BatInspector
               res.AdditionalInfo = addInfo;
               res.PdfName = s.getGenus() == "Myotis" ? AppParams.BAT_INFO2_PDF : AppParams.BAT_INFO1_PDF;
               res.PageNr = s.PageNr;
+              res.Ok = true;
+              res.OccursAtLocation = App.Model.Regions.occursAtLocation(s.Abbreviation, lat, lon);
               results.Add(res);
               break;
             }
@@ -1181,13 +1112,7 @@ namespace BatInspector
         }
       }
       results.Sort();
-
-      DocHelperRtf doc = buildResults(results, lat, lon, localNames, evHandler);
-      possSpecies = new string[results.Count];
-      for (int i = 0; i < results.Count; i++)
-        possSpecies[i] = results[i].Species.Abbreviation;
-        
-      return doc.Doc;
+      return results;
     }
 
 
@@ -1210,7 +1135,7 @@ namespace BatInspector
                        (d.FreqEnd > 27.0) 
                      );
             if (ok1)
-              addInfo += "{QCF & (Fend < 27 kHz)}";
+              addInfo += "{QCF & (Fend > 27 kHz)}";
             bool ok2 = (
                        (d.CallCharacteristic == enCallChar.FM_QCF) &&
                        (d.FreqEnd >= 30.0) && (d.Duration > 6) && (d.Duration <10)
@@ -1237,7 +1162,7 @@ namespace BatInspector
                        (d.FreqEnd >= 21.0) && (d.FreqEnd <= 25.0)
                      );
             if (ok1)
-              addInfo += "{QCF & (200 ms < callI < 400 ms) & uniform calls & (21 kHz <= Fend <= 26 kHz)}";
+              addInfo += "{QCF & (200 ms < callI < 400 ms) & uniform calls & (21 kHz <= Fend <= 25 kHz)}";
             bool ok2 = (
                        (d.CallCharacteristic == enCallChar.FM_QCF) &&
                        (d.CallInterval >= 100.0) && (d.CallInterval <= 300.0) &&
@@ -1302,7 +1227,7 @@ namespace BatInspector
                        (d.HasKneeClearly == enYesNoProperty.YES)
                      );
             if (ok1)
-              addInfo += "{(1.5 ms < D < 3.5 ms) & has mk & (36 kHz <= Fmk <= 44 kHz) & (bw > 75 kHz)}";
+              addInfo += "{(1.5 ms < D < 3.5 ms) & has mk & clear knee & (36 kHz <= Fmk <= 44 kHz) & (Fstart > 100 kHz or bw > 75 kHz)}";
             bool ok2 = (
                        (d.Duration > 3.5) && (d.Duration <= 6.0) &&
                        (d.FreqStart > 100.0) &&
@@ -1310,7 +1235,7 @@ namespace BatInspector
                        (d.FreqMk >= 37.0)
                      );
             if (ok2)
-              addInfo += "{(D > 3.5 ms) & has mk & (Fmk >= 37 kHz)}";
+              addInfo += "{(3.5 ms < D <= 6 ms) & has mk & (Fmk >= 37 kHz) & Fstart > 100 kHz}";
             retVal = ok1 || ok2;
           }
           break;
@@ -1331,7 +1256,7 @@ namespace BatInspector
                        (((d.FreqStart - d.FreqEnd) <= 65.0) || (d.FreqStart < 90.0))
                      );
             if (ok1)
-              addInfo += "{calld < 3.5 ms & has mk & Fmk < 35 kHz & bw <=65 kHz}";
+              addInfo += "{D <= 3.5 ms & has mk & (32 kHz <= Fmk < 35 kHz) & (bw <= 65 kHz or Fstart < 90 kHz)}";
             bool ok2 = (
                        (d.Duration > 3.5) && (d.Duration < 6.0) &&
                        (d.HasMyotisKink == enYesNoProperty.YES) &&
@@ -1339,7 +1264,7 @@ namespace BatInspector
                        (d.FreqStart > 37.0) && (d.FreqStart < 103.0)
                      );
             if (ok2)
-              addInfo += "{calld > 3.5 ms & has mk & Fmk < 33 kHz & Fstart < 103.0 kHz}";
+              addInfo += "{(3.5 ms < D < 6 ms) & has mk & (28 kHz <= Fmk < 33 kHz) & Fstart < 103 kHz}";
             retVal = ok1 || ok2;
           }
           break;
@@ -1350,7 +1275,7 @@ namespace BatInspector
                    (d.FreqStart > 0) && (d.FreqEnd > 0) &&
                    (((d.FreqStart - d.FreqEnd) <= 66.0) || (d.FreqStart < 90.0));
           if (retVal)
-            addInfo += "{has mk & bw <= 66 kHz & Fstart < 90 kHz}";
+            addInfo += "{has mk & Fmk > 36 kHz & (bw <= 66 kHz or Fstart < 90 kHz)}";
           break;
 
         case "MEMA":
@@ -1361,7 +1286,7 @@ namespace BatInspector
             (d.FreqStart > 150.0)
           );
           if (retVal)
-            addInfo += "{has mk & D < 3.5 ms & Fstart > 150 kHz}";
+            addInfo += "{no mk & D < 3.5 ms & Fstart > 150 kHz}";
           /*  TODO  ||
           (
             ((d.HasMyotisKink == enYesNoProperty.YES) || (d.HasKneeClearly == enYesNoProperty.YES)) &&
@@ -1379,14 +1304,14 @@ namespace BatInspector
               (d.FreqStart >= 90.0) && (d.FreqStart < 120.0) && (d.FreqEnd > 23.0)
             );
             if (ok1)
-              addInfo += "{has mk & (2.5 ms < D < 3.5 ms) & Fstart < 120 kHz & Fend > 23 kHz}";
+              addInfo += "{(no mk or unknown) & (2.5 ms <= D <= 3.5 ms) & (90 kHz <= Fstart < 120 kHz) & Fend > 23 kHz}";
             bool ok2 = (
               (d.HasMyotisKink == enYesNoProperty.NO) &&
               (d.Duration > 3.5) && (d.Duration <= 4.0) &&
               (d.FreqEnd > 23.0)
             );
             if (ok2)
-              addInfo += "{has no Mk & (3.5 ms < D < 4 ms) & Fend > 23 kHz}"; 
+              addInfo += "{no mk & (3.5 ms < D < 4 ms) & Fend > 23 kHz}"; 
             bool ok3 = (
               (d.HasMyotisKink == enYesNoProperty.YES) &&
               (d.Duration > 3.5) && (d.Duration <= 6.0) &&
@@ -1394,7 +1319,7 @@ namespace BatInspector
               (d.FreqEnd > 10.0) && (d.FreqEnd < 20.0)
             );
             if (ok3)
-              addInfo += "{has Mk & (3.5 ms < D < 6 ms) & Fend < 20 kHz & Fmk < 34 kHz}";
+              addInfo += "{has mk & (3.5 ms < D < 6 ms) & Fend < 20 kHz & Fmk < 34 kHz}";
             bool ok4 = (
               (d.HasMyotisKink == enYesNoProperty.YES) &&
               (d.Duration > 3.5) && (d.Duration <= 6.0) &&
@@ -1402,7 +1327,7 @@ namespace BatInspector
               (d.FreqEnd > 10.0) && (d.FreqEnd < 21.0)
             );
             if (ok4)
-              addInfo += "{has Mk & (3.5 ms < D < 6 ms) & Fend < 21 kHz & Fmk < 28 kHz}";
+              addInfo += "{has mk & (3.5 ms < D < 6 ms) & Fend < 21 kHz & Fmk < 28 kHz}";
             bool ok5 = (
               (d.HasMyotisKink == enYesNoProperty.YES) &&
               (d.Duration > 3.5) && (d.Duration <= 6.0) &&
@@ -1410,7 +1335,7 @@ namespace BatInspector
               (d.FreqStart <= 102.0) && (d.FreqStart >= 70.0)
             );
             if (ok5)
-              addInfo += "{has Mk & (3.5 ms < D < 6 ms) & Fend < 23 kHz & Fstart < 102 kHz}";
+              addInfo += "{has mk & (3.5 ms < D < 6 ms) & Fend < 23 kHz & Fstart < 102 kHz}";
             bool ok6 =
             (
               (d.Duration > 6.0) && (d.Duration <= 8.0) &&
@@ -1420,7 +1345,7 @@ namespace BatInspector
               )
             );
             if (ok6)
-              addInfo += "{(6 ms < D < 8 ms) & Fstart > 120 kHz & Fend > 17 kHz}";
+              addInfo += "{(6 ms < D <= 8 ms) & (Fstart > 120 kHz or Fend < 17 kHz)}";
             retVal = ok1 || ok2 || ok3 || ok4 || ok5 || ok6;
           }
           break;
@@ -1433,7 +1358,7 @@ namespace BatInspector
             (d.FreqEnd > 0.0) && (d.FreqEnd <= 20.0)
           );
           if (retVal)
-            addInfo += "{has mk & Fstart > 120 kHz & Fend < 20 kHz}";
+            addInfo += "{no mk & Fstart > 120 kHz & Fend <= 20 kHz}";
           break;
 
         case "NLEI":

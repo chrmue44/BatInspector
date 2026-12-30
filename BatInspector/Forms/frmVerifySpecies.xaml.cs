@@ -4,6 +4,7 @@ using libParser;
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -211,13 +212,11 @@ namespace BatInspector.Forms
       cd.IsUniformFormFreqInt = (enYesNoProperty)_ctlIsUniForm.SelectIndex;
       if (_rballSpecies.IsChecked == true)
       {
-        _tbResult.Document = BatInfo.checkBatSpecies(cd, App.Model.SpeciesInfos, _lat, _lon,
+        List<BatInfo.CheckResult> results = BatInfo.checkBatSpecies(cd, App.Model.SpeciesInfos, _lat, _lon,
                                              _cbVerbose.IsChecked == true,
-                                             _cbNotDeterminable.IsChecked == true,
-                                             _cbLocalNames.IsChecked == true,
-                                             HandleRequestNavigate,
-                                             out _species
-                                             );
+                                             _cbNotDeterminable.IsChecked == true);
+        _tbResult.Document = SpeciesResultDoc.create(results, _cbLocalNames.IsChecked == true, HandleRequestNavigate);
+        _species = results.Select(r => r.Species.Abbreviation).ToArray();
         _ctlHasCallTypeAB.setVisibility(_species);
         _ctlHasKneeClearly.setVisibility(_species);
         _ctlHasMyotisKink.setVisibility(_species);
@@ -228,7 +227,8 @@ namespace BatInspector.Forms
       }
       if(_rbSelectedSpecies.IsChecked == true)
       {
-        _tbResult.Document = BatInfo.checkAgainstOneSpecies(cd, _cbSpecies.SelectedItem?.ToString() ?? "", App.Model.SpeciesInfos, _lat, _lon, _cbNotDeterminable.IsChecked == true, _cbLocalNames.IsChecked == true, HandleRequestNavigate);
+        BatInfo.CheckResult result = BatInfo.checkAgainstOneSpecies(cd, _cbSpecies.SelectedItem?.ToString() ?? "", App.Model.SpeciesInfos, _lat, _lon, _cbNotDeterminable.IsChecked == true, _cbLocalNames.IsChecked == true);
+        _tbResult.Document = SpeciesResultDoc.create(result, _cbLocalNames.IsChecked == true, HandleRequestNavigate);
         _species = new string[1];
         SpeciesInfos? si;
         if (_cbLocalNames.IsChecked == true)
@@ -250,30 +250,32 @@ namespace BatInspector.Forms
 
     private void HandleRequestNavigate(object sender, RequestNavigateEventArgs e)
     {
-        string navigateUri = e.Uri.AbsolutePath.Replace("%23","#").Replace("%20"," ");
-        string filePath = navigateUri.Substring(0, navigateUri.IndexOf('#'));
-        string pageNumber = navigateUri.Substring(navigateUri.IndexOf('#') + 1);
-        string arguments = $"/A \"{pageNumber}\" \"{filePath}\"";
-        DebugLog.log($"open PDF: {arguments}", enLogType.INFO);
-        
+      e.Handled = true;
+      // e.g. C:\path\file.pdf#page=12
+      string link = e.Uri.LocalPath;
+      int pos = link.LastIndexOf('#');
+      string filePath = Path.GetFullPath(pos >= 0 ? link.Substring(0, pos) : link);
+      string page = pos >= 0 ? link.Substring(pos + 1) : "page=1";
+      string arguments = $"/A \"{page}\" \"{filePath}\"";
+      DebugLog.log($"open PDF: {arguments}", enLogType.INFO);
+
+      try
+      {
+        Process.Start(AppParams.Inst.ExeAcrobat, arguments);
+      }
+      catch (Exception ex)
+      {
+        DebugLog.log($"could not start PDF reader '{AppParams.Inst.ExeAcrobat}' ({ex.Message}), using standard application, see {page}", enLogType.WARNING);
         try
         {
-          Process.Start(AppParams.Inst.ExeAcrobat, arguments);
+          // UseShellExecute is needed to open a document with the assigned application
+          Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true });
         }
-        catch 
+        catch (Exception ex2)
         {
-          // If the Adobe Reader process fails, try another viewer or just open the file.
-          DebugLog.log("Could not find AcroRd32.exe. Attempting to use default handler.", enLogType.WARNING);
-          try
-          {
-            Process.Start(filePath);
-          }
-          catch (Exception ex)
-          {
-            Console.WriteLine($"Error: {ex.Message}");
-          }
+          DebugLog.log($"could not open PDF file {filePath}: {ex2.Message}", enLogType.ERROR);
         }
-      e.Handled = true;
+      }
     }
 
     private void _img_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)

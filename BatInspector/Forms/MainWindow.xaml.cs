@@ -129,6 +129,7 @@ namespace BatInspector.Forms
       _timer.Tick += new EventHandler(timer_Tick);
       _timer.Interval = new TimeSpan(0, 0, 0, 0, 300);
       _timer.Start();
+      Analysis.FileChanged += callbackUpdateAnalysis;
       _ctlLog.setup(App.Model.executeCmd, false);
       populateToolsMenu();
 #if DEBUG
@@ -469,7 +470,7 @@ namespace BatInspector.Forms
     /// All connected GUI elements are updated
     /// </summary>
     /// <param name="fName">Name of the WAV file</param>
-    public void callbackUpdateAnalysis(string fName)
+    private void callbackUpdateAnalysis(string fName)
     {
       if (Dispatcher.CheckAccess()) // CheckAccess returns true if you're on the dispatcher thread
       {
@@ -1239,6 +1240,7 @@ namespace BatInspector.Forms
       DebugLog.log("closing application", enLogType.DEBUG);
       App.Model.View.stopCreatingPngFiles();
       checkSavePrj();
+      Analysis.FileChanged -= callbackUpdateAnalysis;
       _frmColorMap?.Close();
       _frmZoom?.Close();
       _frmFilter?.Close();

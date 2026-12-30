@@ -1,7 +1,6 @@
-﻿using System.Text.RegularExpressions;
-using System.Windows.Documents;
+﻿using System.Windows.Documents;
 using BatInspector;
-using BatInspector.Properties;
+using BatInspector.Forms;
 using Xunit;
 
 namespace BatInspectorTests
@@ -18,43 +17,27 @@ namespace BatInspectorTests
     {
     }
 
-    /// <summary>
-    /// check a call
-    /// </summary>
-    /// <param name="text">generated description</param>
-    /// <returns>list of possible species</returns>
-    static string[] check(CallData call, out string text)
+    static List<BatInfo.CheckResult> check(CallData call, double lat = LAT, double lon = LON)
     {
-      string[] species = new string[0];
-      string str = "";
-      Exception? exception = null;
-      // WPF documents need a STA thread
-      Thread thread = new Thread(() =>
-      {
-        try
-        {
-          FlowDocument doc = BatInfo.checkBatSpecies(call, App.Model.SpeciesInfos, LAT, LON, true, true, false, null, out species);
-          str = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
-        }
-        catch (Exception ex)
-        {
-          exception = ex;
-        }
-      });
-      thread.SetApartmentState(ApartmentState.STA);
-      thread.Start();
-      thread.Join();
-      Assert.True(exception == null, exception?.ToString());
-      text = str;
-      return species;
+      return BatInfo.checkBatSpecies(call, App.Model.SpeciesInfos, lat, lon, true, true);
+    }
+
+    static BatInfo.CheckResult find(string species, List<BatInfo.CheckResult> results)
+    {
+      return Assert.Single(results, r => r.Species.Abbreviation == species);
     }
 
     /// <summary>
-    /// true if exactly this species (and not any other one in the list) is marked as unambiguous
+    /// create results without checking a call
     /// </summary>
-    static bool isUnambiguous(string species, string text)
+    /// <param name="species">abbreviations, a leading '-' means: does not occur at location</param>
+    static List<BatInfo.CheckResult> createResults(string species)
     {
-      return Regex.IsMatch(text, species + @" \[\d+%\]:\s*(\([^)]*\))?\s*" + Regex.Escape(MyResources.Unambiguous));
+      return species.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(s => new BatInfo.CheckResult
+      {
+        Species = SpeciesInfos.findAbbreviation(s.TrimStart('-'), App.Model.SpeciesInfos),
+        OccursAtLocation = !s.StartsWith('-')
+      }).ToList();
     }
 
     // frequencies in kHz, times in ms, -1: unknown
@@ -72,8 +55,9 @@ namespace BatInspectorTests
     {
       CallData call = new CallData(fStart, fEnd, fChar, duration, interval, fMk, callChar);
       call.HasMyotisKink = myotisKink;
-      Assert.Contains(species, check(call, out string text));
-      Assert.True(isUnambiguous(species, text), text);
+      BatInfo.CheckResult result = find(species, check(call));
+      Assert.True(result.Unambiguous, result.AdditionalInfo);
+      Assert.Equal(100, result.Confidence);
     }
 
     [Fact]
@@ -81,8 +65,7 @@ namespace BatInspectorTests
     {
       CallData call = new CallData(35, 31, -1, 3.4, -1, -1, enCallChar.FM);
       call.HasCallTypeAandB = enYesNoProperty.YES;
-      Assert.Contains("BBAR", check(call, out string text));
-      Assert.True(isUnambiguous("BBAR", text), text);
+      Assert.True(find("BBAR", check(call)).Unambiguous);
     }
 
     [Fact]
@@ -92,29 +75,209 @@ namespace BatInspectorTests
       call.HasMyotisKink = enYesNoProperty.YES;
       call.IsUniformFormFreqInt = enYesNoProperty.YES;
       call.HasStrongHarmonic = enYesNoProperty.YES;
-      Assert.Contains("PAUR", check(call, out string text));
-      Assert.True(isUnambiguous("PAUR", text), text);
+      Assert.True(find("PAUR", check(call)).Unambiguous);
     }
 
     [Fact]
     public void possibleButNotUnambiguous()
     {
       // only call type B of BBAR
-      Assert.Contains("BBAR", check(new CallData(44, 31, -1, 5, -1, -1, enCallChar.FM), out string text));
-      Assert.False(isUnambiguous("BBAR", text), text);
+      Assert.False(find("BBAR", check(new CallData(44, 31, -1, 5, -1, -1, enCallChar.FM))).Unambiguous);
 
       // overlapping frequency range
-      string[] species = check(new CallData(-1, -1, 51, 10, -1, -1, enCallChar.FM_QCF), out text);
-      Assert.Contains("PPIP", species);
-      Assert.Contains("PPYG", species);
-      Assert.False(isUnambiguous("PPIP", text), text);
-      Assert.False(isUnambiguous("PPYG", text), text);
+      List<BatInfo.CheckResult> results = check(new CallData(-1, -1, 51, 10, -1, -1, enCallChar.FM_QCF));
+      Assert.False(find("PPIP", results).Unambiguous);
+      Assert.False(find("PPYG", results).Unambiguous);
 
       CallData call = new CallData(102, 23.2, -1, 4.8, 120, 27, enCallChar.FM);
       call.HasMyotisKink = enYesNoProperty.YES;
-      Assert.Contains("MMYO", check(call, out text));
-      Assert.Contains("?", text);
-      Assert.False(isUnambiguous("MMYO", text), text);
+      results = check(call);
+      Assert.False(find("MMYO", results).Unambiguous);
+      Assert.Equal(BatInfo.UNKNOWN, BatInfo.summarizeResults(results, false));
+    }
+
+    [Fact]
+    public void bestMatchIsFirst()
+    {
+      List<BatInfo.CheckResult> results = check(new CallData(-1, -1, 51, 10, -1, -1, enCallChar.FM_QCF));
+      Assert.True(results.Count > 1);
+      Assert.Equal(results.OrderByDescending(r => r.Score).Select(r => r.Score), results.Select(r => r.Score));
+    }
+
+    [Fact]
+    public void speciesOutsideOfRegionIsMarked()
+    {
+      const double latDarmstadt = 49.85;
+      const double lonDarmstadt = 8.7;
+      CallData call = new CallData(-1, -1, 38, 7, -1, -1, enCallChar.FM_QCF);
+      List<BatInfo.CheckResult> results = check(call, latDarmstadt, lonDarmstadt);
+      Assert.False(find("PKUH", results).OccursAtLocation);
+      Assert.True(find("PNAT", results).OccursAtLocation);
+      // no region is defined for this location, therefore all species are possible
+      Assert.True(find("PKUH", check(call, 0, 0)).OccursAtLocation);
+    }
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("PPIP", "")]                     // nothing to summarize
+    [InlineData("PPIP PPYG", "Pipistrellus")]
+    [InlineData("MDAU MNAT MMYO", "Myotis")]
+    [InlineData("PPIP -PPYG", "PPIP")]           // only one species occurs at the location
+    [InlineData("PPIP -NNOC PPYG", "Pipistrellus")]
+    [InlineData("NNOC ESER", "Nyctaloid")]
+    [InlineData("NNOC ESER VMUR", "?")]
+    [InlineData("NNOC MDAU", "?")]
+    [InlineData("PPIP MDAU", "?")]
+    [InlineData("-PPIP -MDAU", "?")]
+    public void summary(string species, string expected)
+    {
+      Assert.Equal(expected, BatInfo.summarizeResults(createResults(species), false));
+    }
+
+    [Fact]
+    public void summaryOfSimilarSpecies()
+    {
+      List<SpeciesInfos> all = App.Model.SpeciesInfos;
+      SpeciesInfos second = all.First(s => all.Any(o => (o != s) && (o.Abbreviation == s.NotDistinguishableFrom)));
+      SpeciesInfos first = all.First(s => s.Abbreviation == second.NotDistinguishableFrom);
+      List<BatInfo.CheckResult> results = createResults($"{first.Abbreviation} {second.Abbreviation}");
+      Assert.Equal($"{first.Abbreviation}/{second.Abbreviation}", BatInfo.summarizeResults(results, false));
+      Assert.Equal($"{first.Local}/{second.Local}", BatInfo.summarizeResults(results, true));
+    }
+
+    [Theory]
+    [InlineData("PPIP", 48, 100)]
+    [InlineData("PPIP", 20, 0)]
+    [InlineData("NNOC", 48, 0)]
+    public void singleSpecies(string species, double fChar, int expected)
+    {
+      CallData call = new CallData(-1, -1, fChar, 10, -1, -1, enCallChar.FM_QCF);
+      BatInfo.CheckResult result = BatInfo.checkAgainstOneSpecies(call, species, App.Model.SpeciesInfos, LAT, LON, true, false);
+      Assert.Equal(species, result.Species.Abbreviation);
+      Assert.Equal(expected, result.Confidence);
+      Assert.Equal(expected > 0, result.Ok);
+    }
+
+    static BatInfo.CheckResult checkOne(string species, CallData call)
+    {
+      return BatInfo.checkAgainstOneSpecies(call, species, App.Model.SpeciesInfos, LAT, LON, true, false);
+    }
+
+    // one value is out of range, but the values checked after it are ok
+    [Theory]
+    [InlineData("NLEI", -1, -1, 24, 30, enCallChar.QCF)]        // duration
+    [InlineData("PPIP", 60, 45, 20, 7, enCallChar.FM_QCF)]      // Fchar
+    [InlineData("PPIP", -1, -1, 48, 30, enCallChar.FM_QCF)]     // duration
+    public void noConfidenceIfOneValueIsOutOfRange(string species, double fStart, double fEnd, double fChar, double duration, enCallChar callChar)
+    {
+      BatInfo.CheckResult result = checkOne(species, new CallData(fStart, fEnd, fChar, duration, -1, -1, callChar));
+      Assert.False(result.Ok);
+      Assert.Equal(0, result.Confidence);
+      Assert.False(result.Unambiguous);
+      Assert.Equal("", result.UniqueCriteria);
+      Assert.Contains(BatInspector.Properties.MyResources.BatInfoOutsideRange, result.AdditionalInfo);
+    }
+
+    // the link to the description must not depend on the result of the check
+    [Fact]
+    public void pdfLinkIsAlwaysAvailable()
+    {
+      foreach (SpeciesInfos species in App.Model.SpeciesInfos)
+      {
+        string pdf = species.getGenus() == "Myotis" ? AppParams.BAT_INFO2_PDF : AppParams.BAT_INFO1_PDF;
+        foreach (enCallChar callChar in Enum.GetValues<enCallChar>())
+        {
+          BatInfo.CheckResult result = checkOne(species.Abbreviation, new CallData(-1, -1, 1, 1, -1, -1, callChar));
+          Assert.Equal(pdf, result.PdfName);
+          Assert.Equal(species.PageNr, result.PageNr);
+        }
+      }
+      Assert.Equal("", checkOne("unknown", new CallData(-1, -1, 48, 10, -1, -1, enCallChar.FM_QCF)).PdfName);
+    }
+
+    // the displayed criteria have to fit to the rule. Order of the values as above
+    [Theory]
+    [InlineData("ENIL", -1, 28, -1, 15, -1, -1, enCallChar.QCF, enYesNoProperty.DONT_CARE, "Fend > 27 kHz")]
+    [InlineData("MEMA", 152, 40, -1, 2.5, -1, -1, enCallChar.FM, enYesNoProperty.NO, "{no mk")]
+    [InlineData("MNAT", 130, 15, -1, 3, -1, -1, enCallChar.FM, enYesNoProperty.NO, "{no mk")]
+    [InlineData("MMYO", 115, 24, -1, 3, -1, -1, enCallChar.FM, enYesNoProperty.NO, "no mk")]
+    [InlineData("MMYO", 100, 15, -1, 7, -1, -1, enCallChar.FM, enYesNoProperty.DONT_CARE, "or Fend < 17 kHz")]
+    [InlineData("MDAU", 83, 27, -1, 3, -1, 42, enCallChar.FM, enYesNoProperty.YES, "{has mk")]
+    public void criteriaFitToRule(string species, double fStart, double fEnd, double fChar, double duration,
+                                  double interval, double fMk, enCallChar callChar, enYesNoProperty myotisKink, string expected)
+    {
+      CallData call = new CallData(fStart, fEnd, fChar, duration, interval, fMk, callChar);
+      call.HasMyotisKink = myotisKink;
+      string criteria = "";
+      Assert.True(BatInfo.checkUniqueness(species, call, ref criteria));
+      Assert.Contains(expected, criteria);
+    }
+
+    // both ways to check a call have to come to the same result
+    [Fact]
+    public void singleSpeciesFitsToListOfSpecies()
+    {
+      Random rnd = new Random(1);
+      double value(double min, double max) { return rnd.Next(5) == 0 ? -1 : min + rnd.NextDouble() * (max - min); }
+      int matches = 0;
+      for (int i = 0; i < 1000; i++)
+      {
+        CallData call = new CallData(value(15, 160), value(10, 60), value(12, 60), value(1, 25), -1, value(20, 50), (enCallChar)rnd.Next(6));
+        List<BatInfo.CheckResult> all = check(call);
+        foreach (SpeciesInfos species in App.Model.SpeciesInfos)
+        {
+          BatInfo.CheckResult one = checkOne(species.Abbreviation, call);
+          BatInfo.CheckResult? inList = all.Find(r => r.Species.Abbreviation == species.Abbreviation);
+          string message = $"{species.Abbreviation}: Fs={call.FreqStart}, Fe={call.FreqEnd}, Fc={call.FreqChar}, D={call.Duration}, Fmk={call.FreqMk}, {call.CallCharacteristic}";
+          Assert.True((inList != null) == one.Ok, message);
+          Assert.True((inList?.Unambiguous ?? false) == one.Unambiguous, message);
+          Assert.True(one.Ok || (one.Confidence == 0), message);
+          matches += one.Ok ? 1 : 0;
+        }
+      }
+      Assert.True(matches > 100);
+    }
+
+    [Fact]
+    public void criteriaOfUnambiguousSpecies()
+    {
+      BatInfo.CheckResult result = checkOne("NLEI", new CallData(-1, -1, 24, 15, -1, -1, enCallChar.QCF));
+      Assert.True(result.Unambiguous);
+      Assert.Equal("{QCF & Fc > 23 kHz}", result.UniqueCriteria);
+      Assert.Equal(100, result.Confidence);
+
+      result = checkOne("PPIP", new CallData(-1, -1, 51, 10, -1, -1, enCallChar.FM_QCF));
+      Assert.True(result.Ok);
+      Assert.False(result.Unambiguous);
+      Assert.Equal("", result.UniqueCriteria);
+    }
+
+    // the only test for the GUI: creates the text displayed in the window
+    [Fact]
+    public void resultsAreDisplayed()
+    {
+      List<BatInfo.CheckResult> results = check(new CallData(-1, -1, 51, 10, -1, -1, enCallChar.FM_QCF));
+      string text = "";
+      Exception? exception = null;
+      // WPF documents need a STA thread
+      Thread thread = new Thread(() =>
+      {
+        try
+        {
+          FlowDocument doc = SpeciesResultDoc.create(results, false, null);
+          text = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
+        }
+        catch (Exception ex)
+        {
+          exception = ex;
+        }
+      });
+      thread.SetApartmentState(ApartmentState.STA);
+      thread.Start();
+      thread.Join();
+      Assert.True(exception == null, exception?.ToString());
+      foreach (BatInfo.CheckResult result in results)
+        Assert.Contains($"{result.Species.Abbreviation} [{result.Confidence}%]", text);
     }
 
     // One value which is needed for the decision is unknown (-1). Order of the values as above.

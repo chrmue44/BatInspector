@@ -15,7 +15,6 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Net.Mail;
-using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -963,7 +962,7 @@ namespace BatInspector
 
       List<string> retVal = new List<string>();
       DateTime now = DateTime.Now;
-      for (int i = files.Length - 1; i  > 0; i--)
+      for (int i = files.Length - 1; i >= 0; i--)
       {
         FileInfo f = files[i];
         retVal.Add(f.FullName);
@@ -989,7 +988,7 @@ namespace BatInspector
     {
       try
       {
-        MailMessage mailMessage = new MailMessage("me@my.home", AppParams.ERROR_RECIPIENT, subject, body);
+        using MailMessage mailMessage = new MailMessage("me@my.home", AppParams.ERROR_RECIPIENT, subject, body);
         mailMessage.IsBodyHtml = false;
         for(int i = 0; i < files.Length; i++)
           mailMessage.Attachments.Add(new Attachment(files[i]));
@@ -1000,7 +999,8 @@ namespace BatInspector
           File.Delete(filename);
         mailMessage.Save(filename);
 
-        Process.Start(filename);
+        // UseShellExecute is needed to open a document with the assigned application
+        Process.Start(new ProcessStartInfo(filename) { UseShellExecute = true });
       }
       catch (Exception ex)
       {
@@ -1128,37 +1128,35 @@ namespace BatInspector
 
   public static class MailUtility
   {
-    //Extension method for MailMessage to save to a file on disk
+    /// <summary>
+    /// save an email to a file
+    /// </summary>
+    /// <param name="addUnsentHeader">true: the mail client shall open it as new message that can be edited and sent</param>
     public static void Save(this MailMessage message, string filename, bool addUnsentHeader = true)
     {
-      using (var filestream = File.Open(filename, FileMode.Create))
+      // SmtpClient writes the mail to a file with a random name, therefore use an own directory
+      string tmpDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+      Directory.CreateDirectory(tmpDir);
+      try
       {
-        if (addUnsentHeader)
+        using (SmtpClient client = new SmtpClient())
         {
-          var binaryWriter = new BinaryWriter(filestream);
-          //Write the Unsent header to the file so the mail client knows this mail must be presented in "New message" mode
-          binaryWriter.Write(System.Text.Encoding.UTF8.GetBytes("X-Unsent: 1" + Environment.NewLine));
+          client.DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory;
+          client.PickupDirectoryLocation = tmpDir;
+          client.Send(message);
         }
 
-        var assembly = typeof(SmtpClient).Assembly;
-        Type? mailWriterType = assembly.GetType("System.Net.Mail.MailWriter");
-
-        // Get reflection info for MailWriter contructor
-        ConstructorInfo? mailWriterContructor = mailWriterType?.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(Stream) }, null);
-
-        // Construct MailWriter object with our FileStream
-        var mailWriter = mailWriterContructor?.Invoke(new object[] { filestream });
-
-        // Get reflection info for Send() method on MailMessage
-        MethodInfo? sendMethod = typeof(MailMessage).GetMethod("Send", BindingFlags.Instance | BindingFlags.NonPublic);
-
-        sendMethod?.Invoke(message, BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { mailWriter!, true, true }, null);
-
-        // Finally get reflection info for Close() method on our MailWriter
-        MethodInfo? closeMethod = mailWriter?.GetType().GetMethod("Close", BindingFlags.Instance | BindingFlags.NonPublic);
-
-        // Call close method
-        closeMethod?.Invoke(mailWriter, BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { }, null);
+        using (FileStream dst = File.Create(filename))
+        {
+          if (addUnsentHeader)
+            dst.Write(System.Text.Encoding.ASCII.GetBytes("X-Unsent: 1\r\n"));
+          using (FileStream src = File.OpenRead(Directory.GetFiles(tmpDir)[0]))
+            src.CopyTo(dst);
+        }
+      }
+      finally
+      {
+        Directory.Delete(tmpDir, true);
       }
     }
   }

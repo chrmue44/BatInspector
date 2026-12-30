@@ -12,7 +12,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
-using System.Windows.Data;
 using libParser;
 using libScripter;
 
@@ -230,6 +229,14 @@ namespace BatInspector
     private enModel _modelType;
     private bool _updateCtls = false;
 
+    /// <summary>
+    /// The analysis of a WAV file was changed, argument: name of the WAV file.
+    /// Only raised by analyses created with updateCtls = true. The event is raised in the thread changing
+    /// the data, this is not necessarily the GUI thread.
+    /// The event is static: every subscriber has to unsubscribe when it isn't used anymore
+    /// </summary>
+    public static event Action<string>? FileChanged;
+
     public List<AnalysisFile> Files { get { return _list; } }
     public Cols Cols { get { return _cols; } }
 
@@ -257,6 +264,8 @@ namespace BatInspector
       } 
     }
 
+    /// <param name="updateCtls">true: changes are reported with the event FileChanged</param>
+    /// <param name="modelType"></param>
     public Analysis(bool updateCtls, enModel modelType)
     {
       _updateCtls = updateCtls;
@@ -493,9 +502,12 @@ namespace BatInspector
     public void updateControls(string wavName)
     {
       if (_updateCtls)
-      {
-        App.MainWin.callbackUpdateAnalysis(wavName);
-      }
+        notifyFileChanged(wavName);
+    }
+
+    internal static void notifyFileChanged(string wavName)
+    {
+      FileChanged?.Invoke(wavName);
     }
 
     public void removeDeletedWavsFromReport(Project prj)
@@ -868,9 +880,7 @@ namespace BatInspector
     {
       _csv.setCell(_row, key, val);
       if (_updateCtls)
-      {
-        App.MainWin.callbackUpdateAnalysis(_csv.getCell(_row, Cols.NAME));
-      }
+        Analysis.notifyFileChanged(_csv.getCell(_row, Cols.NAME));
     }
 
     public int getInt(string key)
@@ -882,9 +892,7 @@ namespace BatInspector
     {
       _csv.setCell(_row, key, val);
       if (_updateCtls)
-      {
-        App.MainWin.callbackUpdateAnalysis(_csv.getCell(_row, Cols.NAME));
-      }
+        Analysis.notifyFileChanged(_csv.getCell(_row, Cols.NAME));
     }
 
     public string getString(string key)
@@ -897,9 +905,7 @@ namespace BatInspector
       Changed = true;
       _csv.setCell(_row, key, value);
       if (!blockUpdate && _updateCtls)
-      {
-         App.MainWin.callbackUpdateAnalysis(_csv.getCell(_row, Cols.NAME));
-      }
+        Analysis.notifyFileChanged(_csv.getCell(_row, Cols.NAME));
     }
 
 

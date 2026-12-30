@@ -15,10 +15,12 @@ namespace BatInspectorTests
       public bool Answer { get; set; }
       public List<enQuestion> Asked { get; } = new List<enQuestion>();
       public List<string> Errors { get; } = new List<string>();
+      public Action OnAsk { get; set; } = () => { };
 
       public bool ask(UserQuestion question)
       {
         Asked.Add(question.Id);
+        OnAsk();
         return Answer;
       }
 
@@ -257,6 +259,31 @@ namespace BatInspectorTests
       PrjInfo info = createInfo();
       Assert.Equal(useFileDate, Project.createPrjFromWavs(info, App.Model.DefaultModelParams[0]));
       Assert.Equal(useFileDate, Directory.Exists(Path.Combine(info.DstDir, "Test")));
+    }
+
+    // the info window "Importing project..." must not be shown before the question is answered
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void importMessageIsSetAfterQuestion(bool answer)
+    {
+      createWav("notime.wav");
+      TestDialog dlg = new TestDialog { Answer = answer };
+      dlg.OnAsk = () => Assert.Null(App.Model.Status.Msg);
+      UserQuestion.Dialog = dlg;
+      App.Model.Status.Msg = null;
+      App.Model.Status.State = enAppState.IMPORT_PRJ;
+      try
+      {
+        Assert.Equal(answer, Project.createPrjFromWavs(createInfo(), App.Model.DefaultModelParams[0]));
+        Assert.Equal(new enQuestion[] { enQuestion.USE_FILE_DATE }, dlg.Asked);
+        Assert.Equal(answer, App.Model.Status.Msg != null);
+      }
+      finally
+      {
+        App.Model.Status.Msg = null;
+        App.Model.Status.State = enAppState.IDLE;
+      }
     }
 
     // there are no sound files at all or none within the selected time span

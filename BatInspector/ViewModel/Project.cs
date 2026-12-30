@@ -1096,6 +1096,9 @@ namespace BatInspector
               return false;
           }
         }
+        // not before the question above is answered
+        if (App.Model.Status.State == enAppState.IMPORT_PRJ)
+          App.Model.Status.Msg = BatInspector.Properties.MyResources.FrmCreatePrjImportingProject;
 
         if (files.Length > 0)
         {

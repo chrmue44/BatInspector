@@ -38,9 +38,7 @@ namespace BatInspector.Forms
         return System.Windows.MessageBox.Show(text, caption, buttons, image);
 
       // may be called from a background thread
-      return win.Dispatcher.Invoke(() => win.IsVisible ?
-                                         System.Windows.MessageBox.Show(win, text, caption, buttons, image) :
-                                         System.Windows.MessageBox.Show(text, caption, buttons, image));
+      return win.Dispatcher.Invoke(() => win.showMessageBox(text, caption, buttons, image));
     }
   }
 }

@@ -55,6 +55,7 @@ namespace BatInspector.Forms
     frmCleanup? _frmCleanup = null;
     frmBackup? _frmBackup = null;
     FrmMessage? _frmMsg = new FrmMessage();
+    bool _msgBoxOpen = false;        // info window (_frmMsg) must not be shown in the meantime
     frmExport? _frmExp = null;
     frmExportData? _frmExportData = null;
     int _imgHeight = MAX_IMG_HEIGHT;
@@ -351,7 +352,6 @@ namespace BatInspector.Forms
     {
       TreeViewItem item = (TreeViewItem)e.Source;
       DirectoryInfo? expandedDir = null;
-      bool isProject = false;
       if (item.Tag is DirectoryInfo)
         expandedDir = (item.Tag as DirectoryInfo);
       try
@@ -368,7 +368,8 @@ namespace BatInspector.Forms
       }
       catch 
       {
-        DebugLog.log("error opening context menu", enLogType.INFO);      }
+        DebugLog.log("error opening context menu", enLogType.INFO);   
+      }
     }
 
 
@@ -1071,6 +1072,33 @@ namespace BatInspector.Forms
       }), DispatcherPriority.Send);
     }
 
+    /// <summary>
+    /// show a message box and hide the info window (e.g. "Importing project...") until it is closed.
+    /// Has to be called in the GUI thread
+    /// </summary>
+    public MessageBoxResult showMessageBox(string text, string caption, MessageBoxButton buttons, MessageBoxImage image)
+    {
+      string? infoText = null;
+      if (_frmMsg?.Visibility == Visibility.Visible)
+      {
+        infoText = _frmMsg._tbMsg.Text;
+        _frmMsg.Visibility = Visibility.Hidden;
+      }
+      _msgBoxOpen = true;
+      try
+      {
+        return IsVisible ? System.Windows.MessageBox.Show(this, text, caption, buttons, image) :
+                           System.Windows.MessageBox.Show(text, caption, buttons, image);
+      }
+      finally
+      {
+        _msgBoxOpen = false;
+        // timer_Tick() shows the info window again, but only a newer message if there is one
+        if (App.Model.Status.Msg == null)
+          App.Model.Status.Msg = infoText;
+      }
+    }
+
     void hideMsg()
     {
       System.Windows.Application.Current.Dispatcher.BeginInvoke((Action)(() =>
@@ -1399,7 +1427,7 @@ namespace BatInspector.Forms
 
     private async void timer_Tick(object? sender, EventArgs? e)
     {
-      if (App.Model.Status.Msg != null)
+      if ((App.Model.Status.Msg != null) && !_msgBoxOpen)
       {
         showMsg(BatInspector.Properties.MyResources.msgInformation, App.Model.Status.Msg);
         _lblStatus.Text = App.Model.Status.Msg;

@@ -776,11 +776,13 @@ namespace BatInspector.Forms
     {
       if (App.Model.Prj != null)
       {
-        if (App.Model.Prj.Ok && App.Model.Prj.Analysis.Changed && (App.Model.Prj.Analysis.Files.Count > 0))
+        // ask again if the report could not be saved, otherwise the changes would be lost
+        bool done = !App.Model.Prj.Ok || !App.Model.Prj.Analysis.Changed || (App.Model.Prj.Analysis.Files.Count == 0);
+        while (!done)
         {
           MessageBoxResult res = System.Windows.MessageBox.Show(MyResources.msgSaveBeforeClose, MyResources.msgQuestion, MessageBoxButton.YesNo, MessageBoxImage.Question);
-          if (res == MessageBoxResult.Yes)
-            App.Model.Prj.Analysis.save(App.Model.Prj.ReportName, App.Model.Prj.Notes, App.Model.Prj.SummaryName);
+          done = (res != MessageBoxResult.Yes) ||
+                 App.Model.Prj.Analysis.save(App.Model.Prj.ReportName, App.Model.Prj.Notes, App.Model.Prj.SummaryName);
         }
         App.Model.View.stopCreatingPngFiles();
         App.Model.Prj.close();
@@ -838,10 +840,14 @@ namespace BatInspector.Forms
 
       foreach (ctlWavFile ctl in _spSpectrums.Children)
       {
-        AnalysisFile? anaF = App.Model.Prj.Analysis.find(ctl.WavName);
-        PrjRecord? rec = App.Model.Prj.findRecord(ctl.WavName);
+        AnalysisFile? anaF = App.Model.CurrentlyOpen?.Analysis?.find(ctl.WavName);
+        PrjRecord? rec = App.Model.CurrentlyOpen?.findRecord(ctl.WavName);
         if ((anaF != null) && (rec != null))
+        {
           ctl.updateCallInformations(anaF, rec);
+          if (anaF == App.Model.ZoomView.Analysis)
+            _ctlZoom?.updateManSpecies();
+        }
       }
 
     }
@@ -1438,11 +1444,11 @@ namespace BatInspector.Forms
 
       if (App.Model.UpdateUi)
       {
+        App.Model.UpdateUi = false;  // reset first, a script may finish during the update
         if ((App.Model.Prj != null) && (App.Model.Prj.Analysis != null))
           App.Model.Prj.Analysis.updateSpeciesCount();
         //        _tbReport_GotFocus(null, null);
         updateWavControls();
-        App.Model.UpdateUi = false;
       }
 
       if ((App.Model.Prj != null) && (App.Model.Prj.ReloadInGui))

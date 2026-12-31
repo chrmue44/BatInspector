@@ -4887,6 +4887,15 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The report could not be saved. Is it opened in another program (e.g. Excel)? ähnelt.
+        /// </summary>
+        public static string msgReportNotSaved {
+            get {
+                return ResourceManager.GetString("msgReportNotSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Do you want to save changed project before closing? ähnelt.
         /// </summary>
         public static string msgSaveBeforeClose {

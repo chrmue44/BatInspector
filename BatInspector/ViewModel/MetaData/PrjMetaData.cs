@@ -353,6 +353,21 @@ namespace BatInspector
     }
 
     /// <summary>
+    /// get the time of a recording in order to compare it with the UTC times of a gpx file
+    /// </summary>
+    /// <param name="xmlName">full name of the info file, the wav file is expected in the same directory</param>
+    /// <param name="zoneKnown">false: no time zone available, the local time of this computer is assumed</param>
+    /// <returns>UTC if zoneKnown = true, otherwise local time (Kind = Local)</returns>
+    private static DateTime getRecordingTime(string xmlName, out bool zoneKnown)
+    {
+      string wavName = Path.ChangeExtension(xmlName, AppParams.EXT_WAV);
+      bool wavExists = File.Exists(wavName);
+      DateTime? utc = wavExists ? Guano.readUtcTime(wavName) : null;
+      zoneKnown = utc != null;
+      return utc ?? DateTime.SpecifyKind(getDateTimeFromFileName(wavExists ? wavName : xmlName), DateTimeKind.Local);
+    }
+
+    /// <summary>
     /// replace locations in xml files with locations from a gpx file. Assignments of location to the XML file is via time stamp
     /// </summary>
     /// <param name="xmlfiles">list if xml files</param>
@@ -363,19 +378,32 @@ namespace BatInspector
       DebugLog.log("replace locations from gpx file...", enLogType.INFO);
       if (gpxFile != null)
       {
+        int found = 0;             // recordings within the track
+        int foundIfUtc = 0;        // same if the clock of the recorder was set to UTC instead of local time
         foreach (string fName in xmlfiles)
         {
           BatRecord f = ElekonInfoFile.read(fName);
-          DateTime t = PrjMetaData.getDateTimeFromFileName(fName);
+          DateTime t = getRecordingTime(fName, out bool zoneKnown);
           double[] pos = gpxFile.getPosition(t);
-          if ((pos == null) || (pos.Length < 2) || ((pos[0] == 0.0) && (pos[1] == 0.0)))
-            DebugLog.log("no position found for " + fName + ", timestamp: " + t.ToString(), enLogType.ERROR);
+          bool ok = (pos[0] != 0.0) || (pos[1] != 0.0);
+          if (ok)
+            found++;
+          double[] posIfUtc = zoneKnown ? pos : gpxFile.getPosition(DateTime.SpecifyKind(t, DateTimeKind.Utc));
+          if ((posIfUtc[0] != 0.0) || (posIfUtc[1] != 0.0))
+            foundIfUtc++;
+
+          if (!ok)
+            DebugLog.log($"no position found for {fName}, time: {t.ToUniversalTime():yyyy-MM-dd HH:mm:ss} UTC", enLogType.ERROR);
           else
             f.GPS.Position = pos[0].ToString(CultureInfo.InvariantCulture) + " " + pos[1].ToString(CultureInfo.InvariantCulture);
           string dstName = Path.GetFileName(fName);
           dstName = Path.Combine(wavDir, dstName);
           ElekonInfoFile.write(dstName, f);
         }
+        DebugLog.log($"{found} of {xmlfiles.Length} recordings are within the gpx track", enLogType.INFO);
+        if (foundIfUtc > found)
+          DebugLog.log($"only {found} of {xmlfiles.Length} recordings are within the gpx track, but {foundIfUtc} if the times in the file names were UTC. " +
+                       "Please check the clock of the recorder", enLogType.WARNING);
       }
       else
         DebugLog.log("replaceLocationsInXmls: gpxFile = null", enLogType.ERROR);

@@ -486,17 +486,25 @@ namespace BatInspector
 
 
 
-    public void save(string path, string notes, string? sumName)
+    /// <summary>
+    /// save report and summary. The user is informed if this is not possible
+    /// </summary>
+    /// <returns>false: report could not be saved, all changes are still marked as not saved</returns>
+    public bool save(string path, string notes, string? sumName)
     {
+      bool retVal;
       lock (_fileLock)
       {
-        if (_csv.FileName != "")
-          _csv.save();
-        else
-          _csv.saveAs(path);
-        resetChanged();
-        createSummary(sumName, notes);
+        retVal = (_csv.FileName != "" ? _csv.save() : _csv.saveAs(path)) == 0;
+        if (retVal)
+        {
+          resetChanged();
+          createSummary(sumName, notes);
+        }
       }
+      if (!retVal)
+        UserQuestion.showError(BatInspector.Properties.MyResources.msgReportNotSaved + "\n" + _csv.FileName);
+      return retVal;
     }
 
     public void updateControls(string wavName)

@@ -5,6 +5,7 @@
  *
  *              Licence:  CC BY-NC 4.0 
  ********************************************************************************/
+using BatInspector.Forms;
 using BatInspector.Properties;
 using libParser;
 using libScripter;

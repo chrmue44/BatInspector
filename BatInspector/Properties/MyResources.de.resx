@@ -2183,4 +2183,7 @@ Fortfahren?</value>
   <data name="frmBackupError3" xml:space="preserve">
     <value>Wollen Sie wirklich fortfahren?</value>
   </data>
+  <data name="msgReportNotSaved" xml:space="preserve">
+    <value>Der Report konnte nicht gespeichert werden. Ist er in einem anderen Programm geöffnet (z.B. Excel)?</value>
+  </data>
 </root>

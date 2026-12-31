@@ -17,8 +17,14 @@ using System.Xml;
 
 public partial class Gpx
 {
+  /// <summary>
+  /// get the (interpolated) position for a time
+  /// </summary>
+  /// <param name="t">local time or UTC, depending on t.Kind (Unspecified: local time)</param>
+  /// <returns>latitude and longitude, both 0 if the time is not within the track</returns>
   public double[] getPosition(DateTime t)
   {
+    t = t.ToUniversalTime();     // the times in GPX files are UTC
     double[] retVal = new double[2];
     retVal[0] = 0.0;
     retVal[1] = 0.0;
@@ -26,13 +32,13 @@ public partial class Gpx
     {
       if (i < (trk.trkseg.Length - 1))
       {
-        DateTime t1 = getTime(i).ToUniversalTime();
-        DateTime t2 = getTime(i + 1).ToUniversalTime();
+        DateTime t1 = getTime(i);
+        DateTime t2 = getTime(i + 1);
         if ((t1 <= t) && (t <= t2))
         {
           TimeSpan dt1 = t - t1;
           TimeSpan dt2 = t2 - t;
-          double f = dt1.TotalSeconds / (dt1.TotalSeconds + dt2.TotalSeconds);
+          double f = t1 < t2 ? dt1.TotalSeconds / (dt1.TotalSeconds + dt2.TotalSeconds) : 0;
           double.TryParse(trk.trkseg[i].lat, NumberStyles.Any, CultureInfo.InvariantCulture, out double lat1);
           double.TryParse(trk.trkseg[i].lon, NumberStyles.Any, CultureInfo.InvariantCulture, out double lon1);
           double.TryParse(trk.trkseg[i + 1].lat, NumberStyles.Any, CultureInfo.InvariantCulture, out double lat2);
@@ -47,12 +53,15 @@ public partial class Gpx
   }
 
 
+  /// <summary>
+  /// time of a track point in UTC
+  /// </summary>
   private DateTime getTime(int i)
   {
     string str = trk.trkseg[i].time;
-    DateTime retVal = new DateTime(0);
-    string[] formats = { AppParams.GPX_DATETIME_FORMAT, AppParams.GPX_DATETIME_FORMAT_MS };
-    bool ok = DateTime.TryParseExact(str, formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out retVal);
+    // the GPX standard requires UTC (e.g. 2023-08-22T18:18:43Z), but also accept an offset like +02:00
+    bool ok = DateTime.TryParse(str, CultureInfo.InvariantCulture,
+                                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTime retVal);
     if (!ok)
       DebugLog.log("could not parse time stamp in GPX: file: " + str, enLogType.ERROR);
     return retVal;

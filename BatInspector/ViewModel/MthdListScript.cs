@@ -478,7 +478,8 @@ namespace BatInspector
       if (App.Model.Prj.Name != "")
       {
         App.Model.Prj.writePrjFile();
-        App.Model.Prj.Analysis.save(App.Model.Prj.ReportName, App.Model.Prj.Notes, App.Model.Prj.SummaryName);
+        if (!App.Model.Prj.Analysis.save(App.Model.Prj.ReportName, App.Model.Prj.Notes, App.Model.Prj.SummaryName))
+          err = tParseError.RESSOURCE;
       }
       return err;
     }

@@ -13,7 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 
-namespace BatInspector
+namespace BatInspector.Forms
 {
 
   public enum enDocType

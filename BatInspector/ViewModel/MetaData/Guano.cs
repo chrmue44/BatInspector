@@ -242,6 +242,45 @@ namespace BatInspector
     }
 
     /// <summary>
+    /// read the start time of a recording without reading the audio data
+    /// </summary>
+    /// <param name="wavName">full name of the wav file</param>
+    /// <returns>time in UTC, null if there is no time stamp or its time zone is unknown</returns>
+    public static DateTime? readUtcTime(string wavName)
+    {
+      try
+      {
+        using (BinaryReader reader = new BinaryReader(File.OpenRead(wavName)))
+        {
+          Stream stream = reader.BaseStream;
+          stream.Position = 12;
+          while (stream.Position <= stream.Length - 8)
+          {
+            string id = Encoding.ASCII.GetString(reader.ReadBytes(4));
+            long end = reader.ReadUInt32() + stream.Position;
+            if (end > stream.Length)
+              break;
+            if (id == "guan")
+            {
+              string text = Encoding.UTF8.GetString(reader.ReadBytes((int)(end - stream.Position)));
+              Match m = Regex.Match(text, @"^Timestamp\s*:\s*(\d{4}-\d\d-\d\d)[T ]?(\d\d:\d\d:\d\d(\.\d{1,7})?)\s*(Z|[+-]\d\d:?\d\d)\s*$", RegexOptions.Multiline);
+              if (m.Success && DateTimeOffset.TryParse($"{m.Groups[1].Value}T{m.Groups[2].Value}{m.Groups[4].Value}",
+                                                       CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset time))
+                return time.UtcDateTime;
+              break;
+            }
+            stream.Position = end;
+          }
+        }
+      }
+      catch (Exception ex)
+      {
+        DebugLog.log($"could not read Guano time stamp of {wavName}: {ex.Message}", enLogType.ERROR);
+      }
+      return null;
+    }
+
+    /// <summary>
     /// replace the position in the Guano data of a wav file. Audio data and all other chunks remain unchanged.
     /// Files without Guano data or without position are not modified.
     /// </summary>

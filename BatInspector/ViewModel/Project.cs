@@ -731,6 +731,28 @@ namespace BatInspector
       return retVal;
     }
 
+    /// <summary>
+    /// time-expanded recordings can not be imported. The factor is not considered anywhere in the program,
+    /// therefore frequencies and durations would be wrong
+    /// </summary>
+    /// <returns>false if there are time-expanded recordings, the user is informed</returns>
+    private static bool checkTimeExpansion(string[] files)
+    {
+      string[] expanded = files.Where(f => (Path.GetExtension(f).ToLower() == AppParams.EXT_WAV) && (Guano.readTimeExpansion(f) > 1)).ToArray();
+      if (expanded.Length == 0)
+        return true;
+      DebugLog.log($"import cancelled, {expanded.Length} of {files.Length} recordings are time-expanded (Guano field TE)", enLogType.ERROR);
+      UserQuestion.showError($"{BatInspector.Properties.MyResources.msgTimeExpanded} {expanded.Length}/{files.Length}\n{expanded[0]}");
+      return false;
+    }
+
+    // not before all questions are answered
+    private static void showImportMessage()
+    {
+      if (App.Model.Status.State == enAppState.IMPORT_PRJ)
+        App.Model.Status.Msg = BatInspector.Properties.MyResources.FrmCreatePrjImportingProject;
+    }
+
     /// <returns>successfully imported source files</returns>
     private static string[] importFlacFiles(string[] files, string wavDir, PrjInfo info)
     {
@@ -903,6 +925,9 @@ namespace BatInspector
       {
         DebugLog.log("start copying project(s): " + info.Name, enLogType.INFO);
         string[] files = findSoundFiles(info, out string soundFileExtension);
+        if (!checkTimeExpansion(files))
+          return false;
+        showImportMessage();
         if (files.Length > 0)
         {
           DebugLog.log("copy wav files...", enLogType.INFO);
@@ -1084,6 +1109,8 @@ namespace BatInspector
         bool removeSrcDir = false;
 
         files = findSoundFiles(info, out soundFileExtension);
+        if (!checkTimeExpansion(files))
+          return false;
         if (files.Length > 0)
         {
           bool ok = PrjMetaData.checkDateTimeInFileName(files[0]);
@@ -1096,9 +1123,7 @@ namespace BatInspector
               return false;
           }
         }
-        // not before the question above is answered
-        if (App.Model.Status.State == enAppState.IMPORT_PRJ)
-          App.Model.Status.Msg = BatInspector.Properties.MyResources.FrmCreatePrjImportingProject;
+        showImportMessage();
 
         if (files.Length > 0)
         {

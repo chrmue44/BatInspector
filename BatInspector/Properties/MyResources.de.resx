@@ -2186,4 +2186,8 @@ Fortfahren?</value>
   <data name="msgReportNotSaved" xml:space="preserve">
     <value>Der Report konnte nicht gespeichert werden. Ist er in einem anderen Programm geöffnet (z.B. Excel)?</value>
   </data>
+  <data name="msgTimeExpanded" xml:space="preserve">
+    <value>Import abgebrochen: Unter den Aufnahmen sind zeitgedehnte. BatInspector unterstützt das nicht, Frequenzen, Dauern und Artbestimmung wären falsch.
+Betroffene Aufnahmen:</value>
+  </data>
 </root>

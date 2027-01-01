@@ -2186,4 +2186,8 @@ Continue?</value>
   <data name="msgReportNotSaved" xml:space="preserve">
     <value>The report could not be saved. Is it opened in another program (e.g. Excel)?</value>
   </data>
+  <data name="msgTimeExpanded" xml:space="preserve">
+    <value>Import cancelled: some of the recordings are time-expanded. BatInspector does not support this, frequencies, durations and species identification would be wrong.
+Affected recordings:</value>
+  </data>
 </root>

@@ -4914,6 +4914,16 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Import cancelled: some of the recordings are time-expanded. BatInspector does not support this, frequencies, durations and species identification would be wrong.
+        ///Affected recordings: ähnelt.
+        /// </summary>
+        public static string msgTimeExpanded {
+            get {
+                return ResourceManager.GetString("msgTimeExpanded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Selected AI model type does not match project type (Bat/Bird). Please select matching model first! ähnelt.
         /// </summary>
         public static string msgWrongModelType {

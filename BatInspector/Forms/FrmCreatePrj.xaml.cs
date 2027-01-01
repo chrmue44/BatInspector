@@ -320,9 +320,7 @@ namespace BatInspector.Forms
         }
         if (!ok)
           return;
-        // otherwise the message is set in Project.createPrjFromWavs(), because there may be a question first
-        if (_isProjectFolder)
-          App.Model.Status.Msg = BatInspector.Properties.MyResources.FrmCreatePrjImportingProject;
+        // the message 'Importing project...' is set in class Project, because there may be questions first
         App.Model.Status.State = enAppState.IMPORT_PRJ;
         _info.Latitude = lat;
         _info.Longitude = lon;

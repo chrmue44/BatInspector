@@ -444,7 +444,11 @@ namespace BatInspector
         if (File.Exists(Path.Combine(info.SrcDir, info.Name + AppParams.EXT_PRJ)) ||
             File.Exists(Path.Combine(info.SrcDir, info.Name + AppParams.EXT_BATSPY)))
         {
-          App.Model.createProject(info, true, true);
+          if (!App.Model.createProject(info, true, true))
+          {
+            DebugLog.log($"importPrj: project '{info.Name}' was not imported", enLogType.ERROR);
+            err = tParseError.RESSOURCE;
+          }
         }
         else
           err = tParseError.RESSOURCE;

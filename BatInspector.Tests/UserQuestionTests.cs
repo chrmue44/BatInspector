@@ -286,6 +286,84 @@ namespace BatInspectorTests
       }
     }
 
+    [Theory]
+    [InlineData("TE:10", 10)]
+    [InlineData("TE: 10.0\r", 10)]
+    [InlineData("TE:1", 1)]
+    [InlineData("TE:0", 1)]
+    [InlineData("TE:", 1)]
+    [InlineData("Note:TE:10", 1)]
+    [InlineData("", 1)]
+    public void readTimeExpansion(string field, double expected)
+    {
+      string wav = createWav("20250510_225950.wav");
+      Assert.Equal(1, Guano.readTimeExpansion(wav));     // no Guano data at all
+      GuanoHelper.append(wav, $"GUANO|Version:1.0\n{field}\nSamplerate:384000\n");
+      Assert.Equal(expected, Guano.readTimeExpansion(wav));
+      Assert.Equal(1, Guano.readTimeExpansion(Path.Combine(_dir, "missing.wav")));
+    }
+
+    // only one message for all files, no question. Nothing is copied or removed
+    [Theory]
+    [InlineData(false, "20250510_225950.wav")]
+    [InlineData(false, "notime.wav")]
+    [InlineData(true, "20250510_225950.wav")]
+    public void timeExpandedIsNotImported(bool isProjectFolder, string firstFile)
+    {
+      TestDialog dlg = new TestDialog { Answer = true };
+      PrjInfo info = createInfo();
+      info.RemoveSource = true;
+      info.IsProjectFolder = isProjectFolder;
+      if (isProjectFolder)
+        Directory.CreateDirectory(Path.Combine(_dir, AppParams.DIR_WAVS));
+      string sub = isProjectFolder ? AppParams.DIR_WAVS : "";
+      string[] wavs = { firstFile, "20250510_230050.wav", "20250510_230150.wav" };
+      for (int i = 0; i < wavs.Length; i++)
+      {
+        wavs[i] = createWav(Path.Combine(sub, wavs[i]));
+        if (i > 0)
+          GuanoHelper.append(wavs[i], "GUANO|Version:1.0\nTE:10\n");
+      }
+      if (isProjectFolder)
+      {
+        Project prj = new Project(false, App.Model.DefaultModelParams[0], App.Model.DefaultModelParams.Length);
+        prj.fillFromDirectory(new DirectoryInfo(_dir), AppParams.DIR_WAVS, "", "");
+        prj.writePrjFile();
+      }
+
+      UserQuestion.Dialog = dlg;
+      App.Model.Status.Msg = null;
+      App.Model.Status.State = enAppState.IMPORT_PRJ;
+      try
+      {
+        bool ok = isProjectFolder ? Project.copyFromBatspy(info, App.Model.DefaultModelParams[0]) :
+                                    Project.createPrjFromWavs(info, App.Model.DefaultModelParams[0]);
+        Assert.False(ok);
+        Assert.Empty(dlg.Asked);
+        Assert.Contains("2/3", Assert.Single(dlg.Errors));
+        Assert.Null(App.Model.Status.Msg);
+        Assert.Empty(Directory.GetFileSystemEntries(info.DstDir));
+        Assert.All(wavs, w => Assert.True(File.Exists(w)));
+      }
+      finally
+      {
+        App.Model.Status.Msg = null;
+        App.Model.Status.State = enAppState.IDLE;
+      }
+    }
+
+    [Fact]
+    public void noWarningForNormalRecordings()
+    {
+      TestDialog dlg = new TestDialog();
+      UserQuestion.Dialog = dlg;
+      createWav("20250510_225950.wav");
+      GuanoHelper.append(createWav("20250510_230050.wav"), "GUANO|Version:1.0\nTE:1\n");
+      Assert.True(Project.createPrjFromWavs(createInfo(), App.Model.DefaultModelParams[0]));
+      Assert.Empty(dlg.Asked);
+      Assert.Empty(dlg.Errors);
+    }
+
     // there are no sound files at all or none within the selected time span
     [Theory]
     [InlineData(false)]
@@ -315,6 +393,17 @@ namespace BatInspectorTests
         $"=(createPrjFromFiles(\"Test\", \"{_dir.Replace('\\', '/')}\", \"{dstDir.Replace('\\', '/')}\", 30, 5.0, 49.1, 8.1, TRUE, TRUE))");
       Assert.Equal(expected, CmdLine.main(new string[] { "--script", script }));
       Assert.Equal(expected == 0, Directory.Exists(Path.Combine(dstDir, "Test")));
+    }
+
+    [Fact]
+    public void scriptIsInformedAboutTimeExpansion()
+    {
+      GuanoHelper.append(createWav("20250510_225950.wav"), "GUANO|Version:1.0\nTE:10\n");
+      string dstDir = _app.createTempDir();
+      string script = createScript(
+        $"=(createPrjFromFiles(\"Test\", \"{_dir.Replace('\\', '/')}\", \"{dstDir.Replace('\\', '/')}\", 30, 5.0, 49.1, 8.1, TRUE, TRUE))");
+      Assert.Equal(2, CmdLine.main(new string[] { "--script", script }));
+      Assert.False(Directory.Exists(Path.Combine(dstDir, "Test")));
     }
 
     [Theory]

@@ -18,7 +18,7 @@ namespace BatInspectorTests
       Assert.Equal(exp, PrjMetaData.getDateTimeFromFileName(fileName));
     }
 
-    // the time passed to Gpx.getPosition() is interpreted as UTC
+    // times in UTC, local times are tested in GpxTests
     [Theory]
     [InlineData(18, 29, 37, 49.9187, 8.7558)]
     [InlineData(18, 43, 19, 49.9185, 8.7583)]
@@ -26,7 +26,7 @@ namespace BatInspectorTests
     {
       Gpx? gpx = Gpx.read(TestFiles.get("20230822", "Track_2023-08-22_GrubeMessel.gpx"));
       Assert.NotNull(gpx);
-      double[] pos = gpx!.getPosition(new DateTime(2023, 8, 22, hour, min, sec));
+      double[] pos = gpx!.getPosition(new DateTime(2023, 8, 22, hour, min, sec, DateTimeKind.Utc));
       Assert.InRange(pos[0], lat - 0.0001, lat + 0.0001);
       Assert.InRange(pos[1], lon - 0.0001, lon + 0.0001);
     }

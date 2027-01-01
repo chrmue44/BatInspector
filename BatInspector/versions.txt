@@ -3,6 +3,7 @@
 - integration of social calls in BatInspector
 - new Command AdjustJsonIds
 - test suite in xUnit project added
+- block import of time expanded files 
 - bugfixes: a lot of small errors found with test suite
 - bugfixes: species test
 - bugfix: time of GPX files now parsed correctly (UTC vs. local time)

@@ -101,6 +101,39 @@ namespace BatInspectorTests
       Assert.Empty(_changed);
     }
 
+    class TestDialog : IUserDialog
+    {
+      public List<string> Errors { get; } = new List<string>();
+      public bool ask(UserQuestion question) { return false; }
+      public void showError(string text) { Errors.Add(text); }
+    }
+
+    [Fact]
+    public void changesAreKeptIfReportIsLocked()
+    {
+      TestDialog dlg = new TestDialog();
+      UserQuestion.Dialog = dlg;
+      try
+      {
+        Analysis analysis = read(true);
+        analysis.Files[0].Calls[0].setString(Cols.SPECIES_MAN, "PPIP");
+        string summary = Path.Combine(Path.GetDirectoryName(_report)!, "summary.csv");
+        using (new FileStream(_report, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+          Assert.False(analysis.save(_report, "", summary));
+        Assert.True(analysis.Changed);
+        Assert.Contains(_report, Assert.Single(dlg.Errors));
+
+        Assert.True(analysis.save(_report, "", summary));
+        Assert.False(analysis.Changed);
+        Assert.Single(dlg.Errors);
+        Assert.Equal("PPIP", read(false).Files[0].Calls[0].getString(Cols.SPECIES_MAN));
+      }
+      finally
+      {
+        UserQuestion.Dialog = null;
+      }
+    }
+
     // e.g. on command line
     [Fact]
     public void changesWithoutSubscriber()

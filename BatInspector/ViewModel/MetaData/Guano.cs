@@ -248,6 +248,31 @@ namespace BatInspector
     /// <returns>time in UTC, null if there is no time stamp or its time zone is unknown</returns>
     public static DateTime? readUtcTime(string wavName)
     {
+      Match m = Regex.Match(readText(wavName), @"^Timestamp\s*:\s*(\d{4}-\d\d-\d\d)[T ]?(\d\d:\d\d:\d\d(\.\d{1,7})?)\s*(Z|[+-]\d\d:?\d\d)\s*$", RegexOptions.Multiline);
+      if (m.Success && DateTimeOffset.TryParse($"{m.Groups[1].Value}T{m.Groups[2].Value}{m.Groups[4].Value}",
+                                               CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset time))
+        return time.UtcDateTime;
+      return null;
+    }
+
+    /// <summary>
+    /// read the time expansion factor of a recording without reading the audio data
+    /// </summary>
+    /// <param name="wavName">full name of the wav file</param>
+    /// <returns>1 if the recording is not time-expanded or the factor is unknown</returns>
+    public static double readTimeExpansion(string wavName)
+    {
+      Match m = Regex.Match(readText(wavName), @"^TE\s*:\s*(\d+(\.\d+)?)\s*$", RegexOptions.Multiline);
+      double factor = m.Success ? double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 1;
+      return factor > 0 ? factor : 1;
+    }
+
+    /// <summary>
+    /// read the Guano data of a file without reading the audio data
+    /// </summary>
+    /// <returns>empty string if there are no Guano data</returns>
+    private static string readText(string wavName)
+    {
       try
       {
         using (BinaryReader reader = new BinaryReader(File.OpenRead(wavName)))
@@ -261,23 +286,16 @@ namespace BatInspector
             if (end > stream.Length)
               break;
             if (id == "guan")
-            {
-              string text = Encoding.UTF8.GetString(reader.ReadBytes((int)(end - stream.Position)));
-              Match m = Regex.Match(text, @"^Timestamp\s*:\s*(\d{4}-\d\d-\d\d)[T ]?(\d\d:\d\d:\d\d(\.\d{1,7})?)\s*(Z|[+-]\d\d:?\d\d)\s*$", RegexOptions.Multiline);
-              if (m.Success && DateTimeOffset.TryParse($"{m.Groups[1].Value}T{m.Groups[2].Value}{m.Groups[4].Value}",
-                                                       CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset time))
-                return time.UtcDateTime;
-              break;
-            }
+              return Encoding.UTF8.GetString(reader.ReadBytes((int)(end - stream.Position)));
             stream.Position = end;
           }
         }
       }
       catch (Exception ex)
       {
-        DebugLog.log($"could not read Guano time stamp of {wavName}: {ex.Message}", enLogType.ERROR);
+        DebugLog.log($"could not read Guano data of {wavName}: {ex.Message}", enLogType.ERROR);
       }
-      return null;
+      return "";
     }
 
     /// <summary>

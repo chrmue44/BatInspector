@@ -50,6 +50,7 @@ namespace libScripter
       _cells = new List<List<string>>();
       string[] cols = header.Split(separator);
       _colCnt = cols.Length;
+      _separator = separator.ToString();
       _cells.Add(cols.ToList());
 
       _cols = new Dictionary<string, int>();
@@ -61,6 +62,7 @@ namespace libScripter
     {
       _cells.Clear();
       _cols.Clear();
+      _colCnt = 0;
     }
 
     /// <summary>
@@ -82,7 +84,8 @@ namespace libScripter
         {
           _fileName = file;
           string[] lines = File.ReadAllLines(file);
-          _cells.Clear();
+          clear();
+          _changed = false;
           foreach (string line in lines)
           {
             if (line.Length > 0)
@@ -136,6 +139,8 @@ namespace libScripter
     public void addRow(List<string> row)
     {
       _cells.Add(row);
+      if (_colCnt < row.Count)
+        _colCnt = row.Count;
       _changed = true;
     }
 
@@ -195,7 +200,7 @@ namespace libScripter
     public int findFollowingRowInSortedList(string val, string colName)
     {
       int col = getColNr(colName);
-      if (col < 0)
+      if (col < 1)
       {
         DebugLog.log("Csv.findFollowingRowInSortedList(): column " + colName + " not found", enLogType.ERROR);
         return -1;
@@ -231,8 +236,14 @@ namespace libScripter
     }
 
 
+    /// <summary>
+    /// save file with a new name. In this case it is also written if there are no changes (except it is empty)
+    /// </summary>
+    /// <returns>0: ok, 1: error</returns>
     public int saveAs(string name, bool withBackup = true)
     {
+      if ((name != _fileName) && (_cells.Count > 0))
+        _changed = true;
       _fileName = name;
       return save(withBackup);
     }
@@ -241,12 +252,14 @@ namespace libScripter
     /// save file
     /// </summary>
     /// <param name="withBackup">true: create a bockup before overwriting existing file</param>
-    /// <returns></returns>
+    /// <returns>0: ok (or nothing to save), 1: error, the file was not written and Changed is still true</returns>
     public int save(bool withBackup = true)
     {
       int retVal = 0;
       if (!string.IsNullOrEmpty(_fileName) && _changed)
       {
+        try
+        {
           if (withBackup && File.Exists(_fileName))
           {
             string bakName = _fileName + ".bak";
@@ -259,17 +272,16 @@ namespace libScripter
           string sep = _separator.ToString();
           for (int rowNr = 0; rowNr < lines.Length; rowNr++)
             lines[rowNr] = String.Join(sep, _cells[rowNr]);
-        try
-        {
           File.WriteAllLines(_fileName, lines);
+          _changed = false;
+          log(_fileName + " saved", enLogType.INFO);
         }
-        catch
+        catch (Exception ex)
         {
-          log("  could not save file " + _fileName, enLogType.ERROR);
+          // e.g. file is opened in Excel
+          log($"could not save file {_fileName}: {ex.Message}", enLogType.ERROR);
+          retVal = 1;
         }
-
-        _changed = false;
-        log(_fileName + " saved", enLogType.INFO);
       }
       return retVal;
     }
@@ -450,6 +462,8 @@ namespace libScripter
               _cells[row].Add("");
           }
           _cells[row][col] = value;
+          if (_colCnt < _cells[row].Count)
+            _colCnt = _cells[row].Count;
         }
         else
           log("setCell():column number must not be lower than 1", enLogType.ERROR);
@@ -471,6 +485,7 @@ namespace libScripter
       /// </summary>
       /// <param name="val">value to find</param>
       /// <param name="col">column nr (1..n)</param>
+      /// <param name="startRow">first row to check (1..n)</param>
       /// <param name="subStr">true: search for val as substring in cell</param>
       /// <returns>row number containing the value, or 0 if not found</returns>
       public int findInCol(string val, int col, int startRow = 1, bool subStr = false)
@@ -478,27 +493,15 @@ namespace libScripter
       int retVal = 0;
       if (col > 0)
       {
-        if (subStr)
+        for (int row = Math.Max(startRow, 1); row <= _cells.Count; row++)
         {
-          for (int row = startRow; row <= _cells.Count; row++)
+          if (col > _cells[row - 1].Count)
+            continue;
+          string cell = _cells[row - 1][col - 1];
+          if (subStr ? (cell.IndexOf(val) >= 0) : (cell == val))
           {
-            if ((col <= _cells[row - 1].Count) && (_cells[row - 1][col - 1].IndexOf(val) >= 0))
-            {
-              retVal = row;
-              break;
-            }
-          }
-
-        }
-        else
-        {
-          for (int row = 1; row <= _cells.Count; row++)
-          {
-            if ((col <= _cells[row - 1].Count) && (_cells[row - 1][col - 1] == val))
-            {
-              retVal = row;
-              break;
-            }
+            retVal = row;
+            break;
           }
         }
       }
@@ -520,6 +523,8 @@ namespace libScripter
       public int findInCol(string val1, int col1, string val2, int col2)
     {
       int retVal = 0;
+      if ((col1 < 1) || (col2 < 1))
+        return retVal;
       for (int row = 1; row <= _cells.Count; row++)
       {
         if ((col1 <= _cells[row - 1].Count) && (_cells[row - 1][col1 - 1] == val1) &&
@@ -584,6 +589,15 @@ namespace libScripter
           setCell(1, col, colHdr);
           initColNames(_cells[0].ToArray());
         }
+        else if (_withHdr)
+        {
+          // the names of the following columns now belong to the next column number
+          foreach (string name in _cols.Keys.ToArray())
+          {
+            if (_cols[name] >= col)
+              _cols[name]++;
+          }
+        }
       }
       else
         err = true;
@@ -617,10 +631,11 @@ namespace libScripter
       {
         foreach(List<string> r in _cells)
         {
-          if (col < r.Count)
+          if (col <= r.Count)
             r.RemoveAt(col - 1);
         }
         _colCnt--;
+        _changed = true;
         if (_withHdr)
           initColsFromExistingCols();
       }
@@ -643,9 +658,10 @@ namespace libScripter
 
     void initColsFromExistingCols()
     {
-      _cols = new Dictionary<string, int>();
-      for (int c = 1; c <= ColCnt; c++)
-        _cols.Add(getCell(1, c), c);
+      if (_cells.Count > 0)
+        initColNames(_cells[0].ToArray());
+      else
+        _cols.Clear();
     }
 
     public void initColNames(string[] cols, bool createCols = false)

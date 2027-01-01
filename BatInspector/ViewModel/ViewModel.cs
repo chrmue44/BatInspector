@@ -1008,7 +1008,8 @@ namespace BatInspector
       }
     }
 
-    public void createProject(PrjInfo info, bool inspect, bool cli)
+    /// <returns>true if the project was created</returns>
+    public bool createProject(PrjInfo info, bool inspect, bool cli)
     {
       bool ok = false;
       if (info.IsProjectFolder)
@@ -1018,7 +1019,7 @@ namespace BatInspector
       if (!ok)
       {
         App.Model.Status.State = enAppState.IDLE;
-        return;
+        return false;
       }
       string prjPath = Path.Combine(info.DstDir, info.Name);
       DirectoryInfo dir = new DirectoryInfo(prjPath);
@@ -1044,6 +1045,7 @@ namespace BatInspector
         if (!cli)
           Prj.ReloadInGui = true;
       }
+      return true;
     }
 
     public bool checkInstalltionComponent(enInstComp comp)

@@ -93,6 +93,8 @@ namespace BatInspector
 
     public void removeSection(double tMin, double tMax)
     {
+      if (tMin > tMax)
+        (tMin, tMax) = (tMax, tMin);
       int iStart = (int)(tMin * _samplingRate);
       if(iStart > _samples.Length - 1)
         iStart = _samples.Length - 1;
@@ -116,6 +118,13 @@ namespace BatInspector
     /// 0.0: don't apply freq response at all </param>
     public void applyFreqResponse(FreqResponseRecord[] freqResponse, double softening)
     {
+      // append zeros to get only a few different FFT sizes, because the library keeps the memory for each size
+      int len = _samples.Length;
+      int size = 1024;
+      while (size < len)
+        size *= 2;
+      Array.Resize(ref _samples, size);
+      _size = size;
       FftForward();
       for (int i = 0; i < _spectrum.Length/2; i++)
       {
@@ -126,6 +135,8 @@ namespace BatInspector
         _spectrum[_spectrum.Length - i - 1] /= fact;
       }
       FftBackward();
+      Array.Resize(ref _samples, len);
+      _size = len;
     }
 
 
@@ -331,7 +342,6 @@ namespace BatInspector
       int retVal = 0;
       WavFile inFile = new WavFile();
       retVal = inFile.readFile(name);
-      _guano = inFile.Guano;
       if (retVal == 0)
       {
         _samples = new double[inFile.AudioSamples.Length];
@@ -345,23 +355,36 @@ namespace BatInspector
           _originalSamples = new double[_samples.Length];
           Array.Copy(_samples, _originalSamples, _samples.Length);
         }
-        if (retVal == 0)
+        // otherwise it is still the same recording, only with changed samples
+        if (!keepOriginal)
         {
           _fName = name;
-          _samplingRate = (int)inFile.FormatChunk.Frequency;
-          _size = inFile.AudioSamples.Length;
+          _guano = inFile.Guano;
         }
       }
       return retVal;
     }
 
 
+    private WavFile createWavFile(bool withGuano = true)
+    {
+      WavFile retVal = new WavFile();
+      retVal.createFile(1, _samplingRate, 0, Samples.Length - 1, Samples);
+      if (withGuano && (_guano != null))
+      {
+        if ((_originalSamples == null) || (_originalSamples.Length == Samples.Length))
+          retVal.addGuanoMetaData(_guano);
+        else
+          retVal.addGuanoMetaData(_guano, 0, (double)Samples.Length / _samplingRate);
+      }
+      return retVal;
+    }
+
     public void save()
     {
       try
       {
-        WavFile outFile = new WavFile();
-        outFile.createFile(1, _samplingRate, 0, Samples.Length - 1, Samples);
+        WavFile outFile = createWavFile();
         outFile.saveFileAs(_fName);
       }
       catch (Exception ex)
@@ -371,12 +394,12 @@ namespace BatInspector
     }
 
 
-    public void saveAs(string fName)
+    /// <param name="withGuano">false: save samples only, e.g. for external tools</param>
+    public void saveAs(string fName, bool withGuano = true)
     {
       try
       {
-        WavFile outFile = new WavFile();
-        outFile.createFile(1, _samplingRate, 0, Samples.Length - 1, Samples);
+        WavFile outFile = createWavFile(withGuano);
         outFile.saveFileAs(fName);
       }
       catch (Exception ex)
@@ -404,8 +427,7 @@ namespace BatInspector
           if (File.Exists(pngName))
             File.Delete(pngName);
         }
-        WavFile outFile = new WavFile();
-        outFile.createFile(1, _samplingRate, 0, Samples.Length - 1, Samples);
+        WavFile outFile = createWavFile();
         outFile.saveFileAs(name);
       }
       catch (Exception ex)

@@ -67,6 +67,7 @@ namespace BatInspectorTests
 
     [Theory]
     [InlineData(enQuestion.USE_FILE_DATE, true)]
+    [InlineData(enQuestion.DELETE_WITHOUT_CALLS, false)]
     [InlineData(enQuestion.REPLACE_INFO_FILES, false)]
     [InlineData(enQuestion.SKIP_MISSING_REPORT, true)]
     [InlineData(enQuestion.UPDATE_BAT_INFO, false)]

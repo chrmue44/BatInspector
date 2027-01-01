@@ -506,12 +506,15 @@ namespace BatInspector
 
     public void copyMetaData(WavFile wav)
     {
-      if(wav.Guano == null)
-        return;
-      _data = new byte[wav.Guano._data.Length];
-      Array.Copy(wav.Guano._data, _data, wav.Guano._data.Length);
-      ChunkId = wav.Guano.ChunkId;
-      ChunkSize = wav.Guano.ChunkSize;
+      if(wav.Guano != null)
+        copyMetaData(wav.Guano);
+    }
+
+    public void copyMetaData(Guano guano)
+    {
+      _data = (byte[])guano._data.Clone();
+      ChunkId = guano.ChunkId;
+      ChunkSize = guano.ChunkSize;
     }
 
     /// <summary>

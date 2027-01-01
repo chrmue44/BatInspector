@@ -479,6 +479,45 @@ namespace BatInspector
     }
 
 
+    /// <summary> name of the report file, empty if there is none </summary>
+    public string ReportFile { get { return _csv.FileName; } }
+
+    /// <summary>
+    /// replace all calls of a recording in a report and save it
+    /// </summary>
+    /// <param name="startRow">position if the report doesn't contain the recording any more</param>
+    /// <param name="rows">report rows of the recording</param>
+    /// <returns>true if the report was saved</returns>
+    public static bool replaceCalls(Csv csv, string wavName, int startRow, List<List<string>> rows)
+    {
+      int row = csv.findInCol(wavName, Cols.NAME);
+      if (row > 0)
+        startRow = row;
+      while (row > 0)
+      {
+        csv.removeRow(row);
+        row = csv.findInCol(wavName, Cols.NAME);
+      }
+      startRow = Math.Clamp(startRow, 2, csv.RowCnt + 1);
+      foreach (List<string> r in rows)
+      {
+        csv.insertRow(startRow);
+        for (int col = 1; col <= r.Count; col++)
+          csv.setCell(startRow, col, r[col - 1]);
+        startRow++;
+      }
+      return csv.save() == 0;
+    }
+
+    /// <summary>
+    /// same for the opened report. It has to be read again afterwards
+    /// </summary>
+    public bool replaceCalls(string wavName, int startRow, List<List<string>> rows)
+    {
+      lock (_fileLock)
+        return replaceCalls(_csv, wavName, startRow, rows);
+    }
+
     public void undo(string undoFileName)
     {
       undo(undoFileName, _csv);
@@ -969,7 +1008,6 @@ namespace BatInspector
     private Csv _csv;
     private DateTime _recTime;
     private string _name = "";
-    private string _backup = "";
 
     public string Name { get { return _name; } set { _name = value; } }
     public DateTime RecTime { get { return _recTime; } }
@@ -1011,7 +1049,6 @@ namespace BatInspector
     /// <param name="filename"></param>
     public void saveAs(string filename)
     {
-      _backup = filename;
       Csv csv = new Csv(_csv.getRowAsString(1));
       foreach(AnalysisCall call in _calls)
       {
@@ -1020,9 +1057,24 @@ namespace BatInspector
       csv.saveAs(filename);
     }
 
+    /// <summary> name of the report file, empty if there is none </summary>
+    public string ReportFile { get { return _csv.FileName; } }
+
+    /// <summary> first row in the report </summary>
+    public int StartRow { get { return _startRow; } }
+
+    /// <summary> copy of the report rows of all calls </summary>
+    public List<List<string>> copyReportRows()
+    {
+      return _calls.Select(c => new List<string>(c.getReportRow())).ToList();
+    }
+
+    /// <summary>
+    /// save the report containing this file. There is none for recordings without evaluation
+    /// </summary>
     public void saveCsv()
     {
-      if(_calls.Count > 0)
+      if(_csv.FileName != "")
         _csv.save();
     }
 
@@ -1116,19 +1168,6 @@ namespace BatInspector
       }
       return retVal;
     }
-
-    public bool undo()
-    {
-      bool update = false;
-
-      if (_backup != null)
-      {
-        update = true;
-        Analysis.undo(_backup, _csv);
-      }
-      return update;
-    }
-
 
     public void updateFoundSpecies()
     {

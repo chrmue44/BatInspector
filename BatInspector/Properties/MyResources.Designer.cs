@@ -2140,6 +2140,15 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die This project already exists:  ähnelt.
+        /// </summary>
+        public static string frmCreatePrjExists {
+            get {
+                return ResourceManager.GetString("frmCreatePrjExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die File Selection ähnelt.
         /// </summary>
         public static string FrmCreatePrjFileSelection {
@@ -2194,6 +2203,24 @@ namespace BatInspector.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Max. number of files and max. file length have to be greater than 0! ähnelt.
+        /// </summary>
+        public static string frmCreatePrjInvalidLimits {
+            get {
+                return ResourceManager.GetString("frmCreatePrjInvalidLimits", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The end time must not be before the start time! ähnelt.
+        /// </summary>
+        public static string frmCreatePrjInvalidTime {
+            get {
+                return ResourceManager.GetString("frmCreatePrjInvalidTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Location ähnelt.
         /// </summary>
         public static string FrmCreatePrjLLocation {
@@ -2235,6 +2262,24 @@ namespace BatInspector.Properties {
         public static string frmCreatePrjName {
             get {
                 return ResourceManager.GetString("frmCreatePrjName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Please enter a valid project name! ähnelt.
+        /// </summary>
+        public static string frmCreatePrjNameInvalid {
+            get {
+                return ResourceManager.GetString("frmCreatePrjNameInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die There are no matching recordings in the source directory. Please check directory and time filter. ähnelt.
+        /// </summary>
+        public static string frmCreatePrjNoFiles {
+            get {
+                return ResourceManager.GetString("frmCreatePrjNoFiles", resourceCulture);
             }
         }
         
@@ -2307,6 +2352,15 @@ namespace BatInspector.Properties {
         public static string frmCreatePrjSrcFolder {
             get {
                 return ResourceManager.GetString("frmCreatePrjSrcFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Source directory not found:  ähnelt.
+        /// </summary>
+        public static string frmCreatePrjSrcNotFound {
+            get {
+                return ResourceManager.GetString("frmCreatePrjSrcNotFound", resourceCulture);
             }
         }
         
@@ -4829,6 +4883,16 @@ namespace BatInspector.Properties {
         public static string msgNewVerBatRegions {
             get {
                 return ResourceManager.GetString("msgNewVerBatRegions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die No calls would be left in the recording. Therefore it will be removed from the project and moved unchanged to the folder &apos;del&apos;.
+        ///Continue? ähnelt.
+        /// </summary>
+        public static string msgNoCallsLeft {
+            get {
+                return ResourceManager.GetString("msgNoCallsLeft", resourceCulture);
             }
         }
         

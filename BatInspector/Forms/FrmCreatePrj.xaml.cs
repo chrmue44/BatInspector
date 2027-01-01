@@ -26,6 +26,7 @@ namespace BatInspector.Forms
     private bool _inspect;
     private bool _isProjectFolder = false;
     private int _widthLbl;
+    private string _proposedLocFile = "";    // location file found in the source directory
 
 
     public FrmCreatePrj()
@@ -72,6 +73,7 @@ namespace BatInspector.Forms
       _ctlMetaData.setItems(metaItems);
       _ctlMetaData.SelectIndex = 0;
       setVisibilityTimeFilter();
+      _cbRecursive.Click += _cbTimeFilter_Click;
 
       Screen? screen = System.Windows.Forms.Screen.PrimaryScreen;
       if (screen != null)
@@ -110,134 +112,110 @@ namespace BatInspector.Forms
       _dtEnd.Visibility = vis;
     }
 
+    private static void showError(string text)
+    {
+      System.Windows.MessageBox.Show(text, MyResources.Error, MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+
+    private enLocSource getLocSource()
+    {
+      if (_rbGpxFile.IsChecked == true)
+        return enLocSource.GPX;
+      if (_rbKmlFile.IsChecked == true)
+        return enLocSource.KML;
+      if (_rbTxtFile.IsChecked == true)
+        return enLocSource.TXT;
+      return enLocSource.FIXED;
+    }
+
+    private void setLocSource(enLocSource source, string fileName)
+    {
+      _rbFixedPos.IsChecked = source == enLocSource.FIXED;
+      _rbGpxFile.IsChecked = source == enLocSource.GPX;
+      _rbKmlFile.IsChecked = source == enLocSource.KML;
+      _rbTxtFile.IsChecked = source == enLocSource.TXT;
+      _ctlGpxFile.setValue(fileName);
+      btnRadioClick(null, null);
+    }
+
+    private bool isFixedPosNeeded()
+    {
+      return (getLocSource() == enLocSource.FIXED) && (!_isProjectFolder || (_cbOverwriteLoc.IsChecked == true));
+    }
+
     private void initDlgAfterLatChanged(enDataType type, object? val)
     {
-      if (!_info.LocSourceGpx && !_info.LocSourceKml && !_info.LocSourceTxt && !_isProjectFolder)
-      {
-        bool ok = Project.parseLatitude(_ctlLat.getValue(), out double lat);
-        if (!ok)
-          System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.LatitudeFormatError + _ctlLat.getValue(),
-                          BatInspector.Properties.MyResources.Error,
-                          MessageBoxButton.OK, MessageBoxImage.Error);
-        else
-        {
-          ok = Project.parseLongitude(_ctlLon.getValue(), out double lon);
-          if (ok)
-            _ctlDataSet.setValue(BaseModel.getDefaultModel(enModel.BAT_DETECT2, lat, lon));
-        }
-      }
+      if (!isFixedPosNeeded())
+        return;
+      if (!Project.parseLatitude(_ctlLat.getValue(), out _))
+        showError(MyResources.LatitudeFormatError + _ctlLat.getValue());
+      initDataSetFromPosition();
     }
 
     private void initDlgAfterLonChanged(enDataType type, object? val)
     {
-      if (!_info.LocSourceGpx && !_info.LocSourceKml && !_info.LocSourceTxt && !_isProjectFolder)
-      {
-        bool ok = Project.parseLatitude(_ctlLat.getValue(), out double lat);
-        if (!ok)
-          System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.LatitudeFormatError + _ctlLat.getValue(),
-                          BatInspector.Properties.MyResources.Error,
-                          MessageBoxButton.OK, MessageBoxImage.Error);
-        else
-        {
-          ok = Project.parseLongitude(_ctlLon.getValue(), out double lon);
-          if (!ok)
-            System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.LongitudeFormatError + _ctlLon.getValue(),
-                            BatInspector.Properties.MyResources.Error,
-                            MessageBoxButton.OK, MessageBoxImage.Error);
-          else
-          {
-            _ctlDataSet.setValue(BaseModel.getDefaultModel(enModel.BAT_DETECT2, lat, lon));
-          }
-        }
-      }
+      if (!isFixedPosNeeded())
+        return;
+      if (!Project.parseLongitude(_ctlLon.getValue(), out _))
+        showError(MyResources.LongitudeFormatError + _ctlLon.getValue());
+      initDataSetFromPosition();
+    }
+
+    private void initDataSetFromPosition()
+    {
+      if (Project.parseLatitude(_ctlLat.getValue(), out double lat) && Project.parseLongitude(_ctlLon.getValue(), out double lon))
+        _ctlDataSet.setValue(BaseModel.getDefaultModel(App.Model.DefaultModelParams[_ctlModel.SelectIndex].Type, lat, lon));
     }
 
     private void initDailogAfterSelectingSrc()
     {
-      if (Directory.Exists(_ctlSrcFolder.getValue()))
+      if (!Directory.Exists(_ctlSrcFolder.getValue()))
+        return;
+
+      PrjSource src = new PrjSource(_ctlSrcFolder.getValue());
+      _isProjectFolder = src.Project != null;
+      _ctlPrjName.setValue(src.PrjName);
+      _cbCorrectMic.IsEnabled = src.CanCorrectMic;
+      if (!src.CanCorrectMic)
+        _cbCorrectMic.IsChecked = false;
+      _cbTimeFilter.IsChecked = false;
+      _cbTimeFilter.IsEnabled = !_isProjectFolder;
+      _ctlRecorderId.Visibility = _isProjectFolder ? Visibility.Collapsed : Visibility.Visible;
+      _ctlRecorderId.setValue(_isProjectFolder ? "." : src.RecorderId);
+      if (src.Project != null)
       {
-        string[] files = Directory.GetFiles(_ctlSrcFolder.getValue(), "*.bpr");
-        if (files == null || (files.Length == 0))
-          files = Directory.GetFiles(_ctlSrcFolder.getValue(), "*.batspy");
-
-        // folder contains project file
-        _cbTimeFilter.IsChecked = false;
-        if (files != null && files.Length > 0)
-        {
-          _cbCorrectMic.IsEnabled = true;
-          _isProjectFolder = true;
-          _info.Name = Path.GetFileNameWithoutExtension(files[0]);
-          _ctlPrjName.setValue(_info.Name);
-          _cbTimeFilter.IsEnabled = false;
-          Project prj = Project.createFrom(_ctlSrcFolder.getValue());
-          prj.SelectDefaultModel();
-          _ctlModel.SelectIndex = prj.SelectedModelIndex;
-          string[] dataSetItems = App.Model.DefaultModelParams[prj.SelectedModelIndex].AvailableDataSets;
-          _ctlDataSet.setItems(dataSetItems);
-          _ctlDataSet.setValue(prj.SelectedModelParams.DataSet);
-          _ctlMetaData.SelectIndex = (int)prj.MetaData;
-          _ctlRecorderId.Visibility = Visibility.Collapsed;
-          _ctlRecorderId.setValue(".");
-        }
-        else
-        {
-          _cbCorrectMic.IsEnabled = false;
-          _isProjectFolder = false;
-          string[] kmlFiles = Directory.GetFiles(_ctlSrcFolder.getValue(), "*.kml");
-          string[] gpxFiles = Directory.GetFiles(_ctlSrcFolder.getValue(), "*.gpx");
-          string[] txtFiles = Directory.GetFiles(_ctlSrcFolder.getValue(), "*.txt");
-          if (kmlFiles.Length > 0)
-          {
-            _ctlGpxFile.setValue(kmlFiles[0]);
-            _rbKmlFile.IsChecked = true;
-          }
-          else if (gpxFiles.Length > 0)
-          {
-            _ctlGpxFile.setValue(gpxFiles[0]);
-            _rbGpxFile.IsChecked = true;
-          }
-          else if (txtFiles.Length > 0)
-          {
-            _ctlGpxFile.setValue(txtFiles[0]);
-            _rbTxtFile.IsChecked = true;
-          }
-
-          btnRadioClick(null, null);
-
-          DirectoryInfo dir = new DirectoryInfo(_ctlSrcFolder.getValue());
-          string prjName = dir.Name.Replace(',', '_').Replace(' ', '_');
-          _ctlPrjName.setValue(prjName);
-
-          _cbTimeFilter.IsEnabled = true;
-          files = Directory.GetFiles(_ctlSrcFolder.getValue(), "*.wav");
-          _ctlRecorderId.Visibility = Visibility.Visible;
-          _ctlRecorderId.setValue("");
-          if (files != null && files.Length > 0)
-          {
-            if (_cbTimeFilter.IsChecked == true)
-            {
-              DateTime start = PrjMetaData.getDateTimeFromFileName(files[0]);
-              DateTime end = start.Date;
-              end = end.AddDays(1);
-              end = end.AddHours(6);
-              _dtStart.init(start);
-              _dtEnd.init(end);
-            }
-            else
-            {
-              _dtStart.init(new DateTime(1950, 1, 1));
-              _dtEnd.init(new DateTime(2099, 12, 31));
-            }
-            _ctlRecorderId.setValue(WavFile.retrieveRecorderId(files[0]));
-          }
-        }
-        enableGuiElements();
+        _ctlModel.SelectIndex = src.Project.SelectedModelIndex;
+        _ctlDataSet.setItems(App.Model.DefaultModelParams[src.Project.SelectedModelIndex].AvailableDataSets);
+        _ctlDataSet.setValue(src.Project.SelectedModelParams.DataSet);
+        _ctlMetaData.SelectIndex = (int)src.Project.MetaData;
       }
+      // a file selected by the user is kept, but not the one found in the previous source directory
+      if ((src.LocFile != "") || ((_proposedLocFile != "") && (_ctlGpxFile.getValue() == _proposedLocFile)))
+      {
+        setLocSource(src.LocSource, src.LocFile);
+        _proposedLocFile = src.LocFile;
+      }
+      enableGuiElements();
+    }
+
+    /// <summary>
+    /// propose a time range including all recordings, the user can reduce it
+    /// </summary>
+    private void initTimeFilter()
+    {
+      if (!PrjSource.getTimeRange(_ctlSrcFolder.getValue(), _cbRecursive.IsChecked == true, out DateTime start, out DateTime end))
+      {
+        start = new DateTime(1950, 1, 1);
+        end = new DateTime(2099, 12, 31);
+      }
+      _dtStart.init(start);
+      _dtEnd.init(end);
     }
 
     private void enableGuiElements()
     {
       _ctlPrjName.IsEnabled = !_isProjectFolder;
+      _ctlMetaData.IsEnabled = !_isProjectFolder;    // always taken from the source project
       _ctlPrjNotes.Visibility = Visibility.Visible;
       setVisibilityTimeFilter();
       _cbOverwriteLoc.Visibility = _isProjectFolder ? Visibility.Visible : Visibility.Hidden;
@@ -258,11 +236,11 @@ namespace BatInspector.Forms
         _info.OverwriteLocation = _cbOverwriteLoc.IsChecked == true;
         _info.RemoveSource = _cbDelSrc.IsChecked == true;
         _info.CorrectMic = _cbCorrectMic.IsChecked == true;
-        _info.GpxFile = (_rbGpxFile.IsChecked == true) || (_rbKmlFile.IsChecked == true)  || 
-                        (_rbTxtFile.IsChecked == true) ? _ctlGpxFile.getValue() : "";
-        _info.LocSourceGpx = _rbGpxFile.IsChecked == true;
-        _info.LocSourceKml = _rbKmlFile.IsChecked == true;
-        _info.LocSourceTxt = _rbTxtFile.IsChecked == true;
+        enLocSource locSource = getLocSource();
+        _info.GpxFile = locSource != enLocSource.FIXED ? _ctlGpxFile.getValue() : "";
+        _info.LocSourceGpx = locSource == enLocSource.GPX;
+        _info.LocSourceKml = locSource == enLocSource.KML;
+        _info.LocSourceTxt = locSource == enLocSource.TXT;
         _info.Location = _ctlLocation.getValue();
         _info.Creator = _ctlCreator.getValue();
         _info.Notes = _ctlPrjNotes.getValue();
@@ -273,80 +251,18 @@ namespace BatInspector.Forms
         _info.MetaData = (enMetaData)_ctlMetaData.SelectIndex;
         _info.RecorderId = _ctlRecorderId.getValue();
         _info.IncludeSubDirs = _cbRecursive.IsChecked == true;
-        bool ok = true;
-        double lat = 0;
-        double lon = 0;
+        bool filterTime = !_isProjectFolder && (_cbTimeFilter.IsChecked == true);
+        _info.StartTime = filterTime ? _dtStart.DateTime : DateTime.MinValue;
+        _info.EndTime = filterTime ? _dtEnd.DateTime : DateTime.MaxValue;
 
-        if (!_info.IsProjectFolder && string.IsNullOrEmpty(_ctlRecorderId.getValue()))
+        if (!PrjSource.check(_info, _ctlLat.getValue(), _ctlLon.getValue(), out string errText))
         {
-          System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.frmCreateRecorderInfoEmpty,
-                          BatInspector.Properties.MyResources.Error,
-                          MessageBoxButton.OK, MessageBoxImage.Error);
-          ok = false;
-        }
-        else if (string.IsNullOrEmpty(_info.DstDir))
-        {
-          System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.frmCreateDestFolderEmpty,
-                          BatInspector.Properties.MyResources.Error,
-                          MessageBoxButton.OK, MessageBoxImage.Error);
-          ok = false;
-        }
-        else
-        {
-          if (!_info.LocSourceGpx && !_info.LocSourceKml && !_info.LocSourceTxt && _info.OverwriteLocation && !_isProjectFolder)
-          {
-            ok = Project.parseLatitude(_ctlLat.getValue(), out lat);
-            if (!ok)
-              System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.LatitudeFormatError + _ctlLat.getValue(),
-                              BatInspector.Properties.MyResources.Error,
-                              MessageBoxButton.OK, MessageBoxImage.Error);
-            else
-            {
-              ok = Project.parseLongitude(_ctlLon.getValue(), out lon);
-              if (!ok)
-                System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.LongitudeFormatError + _ctlLon.getValue(),
-                                BatInspector.Properties.MyResources.Error, 
-                                MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-          }
-          else if(!_isProjectFolder)
-          {
-            ok = File.Exists(_ctlGpxFile.getValue());
-            if (!ok)
-              System.Windows.MessageBox.Show(BatInspector.Properties.MyResources.gpxFileError,
-                              BatInspector.Properties.MyResources.Error,
-                              MessageBoxButton.OK, MessageBoxImage.Error);
-          }
-        }
-        if (!ok)
+          showError(errText);
           return;
+        }
         // the message 'Importing project...' is set in class Project, because there may be questions first
         App.Model.Status.State = enAppState.IMPORT_PRJ;
-        _info.Latitude = lat;
-        _info.Longitude = lon;
-
         Thread thr = new Thread(createProject);
-        if (!_isProjectFolder)
-        {
-          _info.Notes = _ctlPrjNotes.getValue();
-          _info.GpxFile = (_rbGpxFile.IsChecked == true) || (_rbKmlFile.IsChecked == true)
-            || (_rbTxtFile.IsChecked == true) ? _ctlGpxFile.getValue() : "";
-          if (_cbTimeFilter.IsChecked == true)
-          {
-            _info.StartTime = _dtStart.DateTime;
-            _info.EndTime = _dtEnd.DateTime;
-          }
-          else
-          {
-            _info.StartTime = DateTime.MinValue;
-            _info.EndTime = DateTime.MaxValue;
-          }
-        }
-        else
-        {
-          _info.StartTime = DateTime.MinValue;
-          _info.EndTime = DateTime.MaxValue;
-        }
         thr.Start();
         this.Visibility = Visibility.Hidden;
       }
@@ -405,16 +321,20 @@ namespace BatInspector.Forms
 
     private void enableLocationItems(bool en)
     {
-      _ctlGpxFile.IsEnabled = en & ((_rbGpxFile.IsChecked == true) | (_rbKmlFile.IsChecked == true));
+      _ctlGpxFile.IsEnabled = en & (getLocSource() != enLocSource.FIXED);
       _ctlLat.IsEnabled = en & (_rbFixedPos.IsChecked == true);
       _ctlLon.IsEnabled = en & (_rbFixedPos.IsChecked == true);
       _rbGpxFile.IsEnabled = en;
       _rbKmlFile.IsEnabled = en;
+      _rbTxtFile.IsEnabled = en;
       _rbFixedPos.IsEnabled = en;
     }
 
+    // also called if the check box 'recursive' is clicked
     private void _cbTimeFilter_Click(object sender, RoutedEventArgs e)
     {
+      if (_cbTimeFilter.IsChecked == true)
+        initTimeFilter();
       setVisibilityTimeFilter();
     }
   }

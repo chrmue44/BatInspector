@@ -7,6 +7,8 @@
 - bugfixes: a lot of small errors found with test suite
 - bugfixes: species test
 - bugfix: time of GPX files now parsed correctly (UTC vs. local time)
+- bugfixes: Zoomview: edge cases cutout tool
+- bugfixes: import WAV dialog: timefilter, compensation mic, unintended merge to existing project, several edge cases
 
 #V1.0.0.0   12.12.26
 fixes:

@@ -2190,4 +2190,26 @@ Continue?</value>
     <value>Import cancelled: some of the recordings are time-expanded. BatInspector does not support this, frequencies, durations and species identification would be wrong.
 Affected recordings:</value>
   </data>
+  <data name="msgNoCallsLeft" xml:space="preserve">
+    <value>No calls would be left in the recording. Therefore it will be removed from the project and moved unchanged to the folder 'del'.
+Continue?</value>
+  </data>
+  <data name="frmCreatePrjSrcNotFound" xml:space="preserve">
+    <value>Source directory not found: </value>
+  </data>
+  <data name="frmCreatePrjNameInvalid" xml:space="preserve">
+    <value>Please enter a valid project name!</value>
+  </data>
+  <data name="frmCreatePrjExists" xml:space="preserve">
+    <value>This project already exists: </value>
+  </data>
+  <data name="frmCreatePrjInvalidLimits" xml:space="preserve">
+    <value>Max. number of files and max. file length have to be greater than 0!</value>
+  </data>
+  <data name="frmCreatePrjInvalidTime" xml:space="preserve">
+    <value>The end time must not be before the start time!</value>
+  </data>
+  <data name="frmCreatePrjNoFiles" xml:space="preserve">
+    <value>There are no matching recordings in the source directory. Please check directory and time filter.</value>
+  </data>
 </root>

@@ -18,6 +18,7 @@ namespace BatInspector
   public enum enQuestion
   {
     USE_FILE_DATE,         // no time in file name: use date of file instead?
+    DELETE_WITHOUT_CALLS,  // all calls would be cut out of a recording: move it to the deleted files instead?
     REPLACE_INFO_FILES,    // replace existing info files (*.xml) when creating a project?
     SKIP_MISSING_REPORT,   // project without evaluation found: skip it and continue?
     UPDATE_BAT_INFO,       // newer BatInfo.json available: overwrite existing file?
@@ -48,6 +49,7 @@ namespace BatInspector
     static readonly UserQuestion[] _questions =
     {
       new UserQuestion(enQuestion.USE_FILE_DATE, true, () => MyResources.MsgDatTimeError) { OkCancel = true },
+      new UserQuestion(enQuestion.DELETE_WITHOUT_CALLS, false, () => MyResources.msgNoCallsLeft) { IsWarning = true },
       new UserQuestion(enQuestion.REPLACE_INFO_FILES, false, () => MyResources.ProjectmsgReplaceInfo),
       new UserQuestion(enQuestion.SKIP_MISSING_REPORT, true, () => MyResources.QueryReportMissing) { IsWarning = true },
       new UserQuestion(enQuestion.UPDATE_BAT_INFO, false, () => MyResources.msgNewVerBatInfo),

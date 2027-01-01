@@ -2190,4 +2190,26 @@ Fortfahren?</value>
     <value>Import abgebrochen: Unter den Aufnahmen sind zeitgedehnte. BatInspector unterstützt das nicht, Frequenzen, Dauern und Artbestimmung wären falsch.
 Betroffene Aufnahmen:</value>
   </data>
+  <data name="msgNoCallsLeft" xml:space="preserve">
+    <value>Die Aufnahme würde danach keine Rufe mehr enthalten. Sie wird deshalb aus dem Projekt entfernt und unverändert in den Ordner 'del' verschoben.
+Fortfahren?</value>
+  </data>
+  <data name="frmCreatePrjSrcNotFound" xml:space="preserve">
+    <value>Quellverzeichnis nicht gefunden: </value>
+  </data>
+  <data name="frmCreatePrjNameInvalid" xml:space="preserve">
+    <value>Bitte einen gültigen Projektnamen eingeben!</value>
+  </data>
+  <data name="frmCreatePrjExists" xml:space="preserve">
+    <value>Dieses Projekt gibt es bereits: </value>
+  </data>
+  <data name="frmCreatePrjInvalidLimits" xml:space="preserve">
+    <value>Maximale Dateianzahl und maximale Dateilänge müssen größer als 0 sein!</value>
+  </data>
+  <data name="frmCreatePrjInvalidTime" xml:space="preserve">
+    <value>Die Endzeit darf nicht vor der Startzeit liegen!</value>
+  </data>
+  <data name="frmCreatePrjNoFiles" xml:space="preserve">
+    <value>Im Quellverzeichnis gibt es keine passenden Aufnahmen. Bitte Verzeichnis und Zeitfilter prüfen.</value>
+  </data>
 </root>

@@ -764,6 +764,24 @@ namespace BatInspector.Forms
       }
     }
 
+    /// <summary>
+    /// update the list of recordings and close the zoom view after the displayed recording was deleted.
+    /// Filter and position in the list remain unchanged
+    /// </summary>
+    public void removeDeletedFile(string wavName)
+    {
+      _frmZoom?.Hide();
+      if (_tbZoom != null)
+      {
+        _tbMain.SelectedItem = _tbPrj;
+        _tbZoom.Visibility = Visibility.Hidden;
+      }
+      App.Model.View.VisibleFiles.RemoveAll(f => f.Equals(wavName, StringComparison.OrdinalIgnoreCase));
+      _scrollPrj.Maximum = Math.Max(1, App.Model.View.VisibleFiles.Count - 1);
+      populateControls((int)_scrollPrj.Value);
+      showStatus();
+    }
+
     public void changeCallInZoom(int call)
     {
       if (_ctlZoom != null)

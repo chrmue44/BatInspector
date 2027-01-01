@@ -9,7 +9,6 @@
 using BatInspector.Forms;
 using BatInspector.Properties;
 using libParser;
-using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -601,8 +600,9 @@ namespace BatInspector.Controls
         }
         if (App.Model.ZoomView.RefreshZoomImg)
         {
-          createZoomImg();
           App.Model.ZoomView.RefreshZoomImg = false;
+          _ctlWav?.createNewPng();
+          createZoomImg();
         }
 
       }
@@ -1346,32 +1346,13 @@ namespace BatInspector.Controls
       try
       {
         System.Windows.Forms.SaveFileDialog dlg = new System.Windows.Forms.SaveFileDialog();
-        if (((App.Model.Prj != null) && (App.Model.Prj.Ok)) || App.Model.Query != null)
-        {
-          if (App.Model.ZoomView.Analysis != null)
-          {
-            int callIdx = App.Model.ZoomView.SelectedCallIdx;
-            if ((callIdx >= 0) && (callIdx < App.Model.ZoomView.Analysis.Calls.Count))
-            {
-              string fileName = System.IO.Path.GetFileNameWithoutExtension(App.Model.ZoomView.Waterfall.WavName) + $"_Call_{callIdx + 1}";
-              string spec = App.Model.ZoomView.Analysis.Calls[callIdx].getString(Cols.SPECIES_MAN);
-              if (spec.IndexOf('?') < 0)
-                fileName += "_" + spec;
-              fileName += ".wav";
-              dlg.FileName = fileName;
-            }
-          }
-        }
-
+        if (App.Model.CurrentlyOpen != null)
+          dlg.FileName = App.Model.ZoomView.getCallFileName();
         dlg.Filter = "WAV files (*.wav)|*.wav";
         System.Windows.Forms.DialogResult res = dlg.ShowDialog();
         if (res == System.Windows.Forms.DialogResult.OK)
         {
-          WavFile wav = new WavFile();
-          int iStart = (int)(App.Model.ZoomView.RulerDataT.Min * App.Model.ZoomView.Waterfall.SamplingRate);
-          int iEnd = (int)(App.Model.ZoomView.RulerDataT.Max * App.Model.ZoomView.Waterfall.SamplingRate);
-          wav.createFile(1, App.Model.ZoomView.Waterfall.SamplingRate, iStart, iEnd, App.Model.ZoomView.Waterfall.Audio.Samples);
-          wav.saveFileAs(dlg.FileName);
+          App.Model.ZoomView.saveDisplayedPart(dlg.FileName);
         }
         DebugLog.log("Zoom:Btn 'save As' clicked", enLogType.DEBUG);
       }
@@ -1385,11 +1366,7 @@ namespace BatInspector.Controls
     {
       try
       {
-        string wavSubDir = "";
-        if (App.Model.Prj != null)
-          wavSubDir = App.Model.Prj.WavSubDir;
-        App.Model.ZoomView.Waterfall.Audio.saveAs(App.Model.ZoomView.Waterfall.WavName, wavSubDir);
-        string pngName = App.Model.ZoomView.Waterfall.WavName.ToLower().Replace(AppParams.EXT_WAV, AppParams.EXT_IMG);
+        App.Model.ZoomView.saveChanges(App.Model.CurrentlyOpen);
         _ctlWav?.createNewPng();
         DebugLog.log("Zoom:Btn 'save' clicked", enLogType.DEBUG);
       }
@@ -1404,22 +1381,11 @@ namespace BatInspector.Controls
     {
       try
       {
-        if ((App.Model.ZoomView.Cursor1.Visible) && (App.Model.ZoomView.Cursor2.Visible))
+        if (App.Model.ZoomView.IsRangeSelected)
         {
-          if ((App.Model.Prj != null) && (App.Model.Prj.Ok))
-            ZoomView.saveWavBackup(App.Model.ZoomView.Waterfall.WavName, App.Model.Prj.WavSubDir);
-          else if (App.Model.Query != null)
-            ZoomView.saveWavBackup(App.Model.ZoomView.Waterfall.WavName);
-          else
-          {
-            DebugLog.log("saving orignal filenot possible", enLogType.INFO);
+          if (!App.Model.ZoomView.bandpass(App.Model.CurrentlyOpen))
             return;
-          }
-
-          double fMin = App.Model.ZoomView.Cursor1.Freq * 1000;
-          double fMax = App.Model.ZoomView.Cursor2.Freq * 1000;
-          App.Model.ZoomView.applyBandpass(fMin, fMax);
-          saveChanges();
+          _ctlWav?.createNewPng();
           hideCursors();
           createZoomImg();
         }
@@ -1436,9 +1402,8 @@ namespace BatInspector.Controls
     private void _btnReduceNoise_Click(object sender, RoutedEventArgs e)
     {
       DebugLog.log("Zoom:Btn 'ReduceNoise' clicked", enLogType.DEBUG);
-      App.Model.ZoomView.reduceNoise();
-      saveChanges();
-      createZoomImg();
+      // result is saved and displayed when the tool has finished, see tick()
+      App.Model.ZoomView.reduceNoise(App.Model.CurrentlyOpen);
     }
 
     private void _btnCorrMic_Click(object sender, RoutedEventArgs e)
@@ -1459,32 +1424,16 @@ namespace BatInspector.Controls
     {
       try
       {
-        if ((App.Model.ZoomView.Cursor1.Visible) && (App.Model.ZoomView.Cursor2.Visible))
+        if (App.Model.ZoomView.IsRangeSelected)
         {
-          if ((App.Model.Prj != null) && App.Model.Prj.Ok)
-          {
-            ZoomView.saveWavBackup(App.Model.ZoomView.Waterfall.WavName, App.Model.Prj.WavSubDir);
-            App.Model.ZoomView.saveAnalysisBackup(App.Model.ZoomView.Waterfall.WavName, App.Model.Prj.WavSubDir);
-          }
-          else if (App.Model.Query != null)
-          {
-            ZoomView.saveWavBackup(App.Model.ZoomView.Waterfall.WavName);
-            App.Model.ZoomView.saveAnalysisBackup(App.Model.ZoomView.Waterfall.WavName);
-          }
-          else
-          {
-            DebugLog.log("cut out not possible", enLogType.ERROR);
+          enCutResult res = App.Model.cutOut();
+          if (res == enCutResult.DELETE_FILE)
+            App.MainWin.removeDeletedFile(System.IO.Path.GetFileName(App.Model.ZoomView.Waterfall.WavName));
+          if ((res != enCutResult.DONE) && (res != enCutResult.CALLS_REMOVED))
             return;
-          }
-          double tMin = App.Model.ZoomView.Cursor1.Time;
-          double tMax = App.Model.ZoomView.Cursor2.Time;
-          if (App.Model.ZoomView.removeSection(tMin, tMax))
-          {
+          if (res == enCutResult.CALLS_REMOVED)
             initCallSelectors();
-            App.Model.CurrentlyOpen?.Analysis.updateControls(App.Model.ZoomView.Analysis.Name);
-            App.Model.updateReport();
-          }
-          saveChanges();
+          _ctlWav?.createNewPng();
           hideCursors();
           createZoomImg();
           update(false);
@@ -1519,11 +1468,16 @@ namespace BatInspector.Controls
     {
       try
       {
-        App.Model.ZoomView.undoChanges();
-        App.Model.updateReport();
-        string pngName = App.Model.ZoomView.Waterfall.WavName.ToLower().Replace(AppParams.EXT_WAV, AppParams.EXT_IMG);
-        _ctlWav?.createNewPng();
-        createZoomImg();
+        if (App.Model.undoZoomChanges(out bool callsChanged))
+        {
+          if (callsChanged)
+            initCallSelectors();
+          _ctlWav?.createNewPng();
+          hideCursors();
+          createZoomImg();
+          if (callsChanged)
+            update(false);
+        }
         DebugLog.log("Zoom:Btn 'Undo' clicked", enLogType.DEBUG);
       }
       catch (Exception ex)
@@ -1585,13 +1539,10 @@ namespace BatInspector.Controls
       {
         bool ok = true;
         frmVerifySpecies frm = new frmVerifySpecies();
-        if (App.Model.ZoomView.Cursor1.Visible && App.Model.ZoomView.Cursor2.Visible)
+        ZoomView z = App.Model.ZoomView;
+        if (z.IsRangeSelected)
         {
-          double tmin = Math.Min(App.Model.ZoomView.Cursor1.Time, App.Model.ZoomView.Cursor2.Time);
-          double tmax = Math.Max(App.Model.ZoomView.Cursor1.Time, App.Model.ZoomView.Cursor2.Time);
-          double fMin = Math.Min(App.Model.ZoomView.Cursor1.Freq, App.Model.ZoomView.Cursor2.Freq);
-          double fMax = Math.Max(App.Model.ZoomView.Cursor1.Freq, App.Model.ZoomView.Cursor2.Freq);
-          frm.setup(null, _sonogramFt, tmin, tmax, fMin, fMax);
+          frm.setup(null, _sonogramFt, z.TimeMin, z.TimeMax, z.FreqMin, z.FreqMax);
         }
         else
         {

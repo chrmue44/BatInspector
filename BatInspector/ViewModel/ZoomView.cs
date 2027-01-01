@@ -89,6 +89,18 @@ namespace BatInspector
     }
   }
 
+  /// <summary>
+  /// result when cutting out a part of a recording
+  /// </summary>
+  public enum enCutResult
+  {
+    NOT_POSSIBLE,     // no range selected or nothing opened, recording is unchanged
+    CANCELLED,        // by the user, recording is unchanged
+    DONE,
+    CALLS_REMOVED,    // done, at least one call was removed
+    DELETE_FILE       // no calls would be left, the (unchanged) recording shall be deleted instead
+  }
+
   public class ZoomView
   {
     RulerData _rulerDataT;
@@ -106,6 +118,13 @@ namespace BatInspector
     string _tmp2Wav;
     string _wrkDir;
     ModelState _modelState;
+
+    // state of recording and report before the first change, null if nothing was changed
+    byte[]? _undoWav = null;
+    List<List<string>>? _undoRows = null;
+    int _undoStartRow;
+    string _undoReport = "";
+    List<string> _undoBackups = new List<string>();   // backup files created since then
 
     public ZoomView(ColorTable colorTable, ProcessRunner pr, ModelState modelState)
     {
@@ -145,9 +164,19 @@ namespace BatInspector
     public int SelectedCallIdx { get; set; }
     public bool RefreshZoomImg { get; set; } = false;
 
+    /// <summary> a range is selected with both cursors </summary>
+    public bool IsRangeSelected { get { return _cursor1.Visible && _cursor2.Visible; } }
+
+    // selected range, it doesn't matter which cursor is left or right
+    public double TimeMin { get { return Math.Min(_cursor1.Time, _cursor2.Time); } }
+    public double TimeMax { get { return Math.Max(_cursor1.Time, _cursor2.Time); } }
+    public double FreqMin { get { return Math.Min(_cursor1.Freq, _cursor2.Freq); } }
+    public double FreqMax { get { return Math.Max(_cursor1.Freq, _cursor2.Freq); } }
+
     public void initWaterfallDiagram(string wavName, enMetaData metaData)
     {
       _wf = new Waterfall(wavName, _colorTable, AppParams.FFT_WIDTH, AppParams.Inst.BlackLevel);
+      clearUndo();
       string infoName = wavName.ToLower().Replace(AppParams.EXT_WAV, AppParams.EXT_INFO);
       _fileInfo = PrjMetaData.retrieveMetaData(wavName, _wf.Audio.Guano, metaData);
     }
@@ -259,6 +288,206 @@ namespace BatInspector
       }
     }
 
+    /// <summary>
+    /// remove all frequencies outside of the selected range and save the file, the original file is kept as backup
+    /// </summary>
+    /// <param name="prj">opened project or query</param>
+    /// <returns>false if it is not possible, the file remains unchanged</returns>
+    public bool bandpass(PrjBase? prj)
+    {
+      if (!canEditRange(prj))
+        return false;
+      applyBandpass(FreqMin * 1000, FreqMax * 1000);
+      saveChanges(prj);
+      return true;
+    }
+
+    /// <summary>
+    /// cut out the selected time range and save file and report, the original data are kept as backup.
+    /// Recordings without calls are not displayed in a project, therefore the user is asked if no calls would be left
+    /// </summary>
+    /// <param name="prj">opened project or query</param>
+    public enCutResult cutOut(PrjBase? prj)
+    {
+      if (!canEditRange(prj))
+        return enCutResult.NOT_POSSIBLE;
+      if (belongsTo(prj as Project) && (_analysis.Calls.Count > 0) && _analysis.Calls.All(c => isInside(c, TimeMin, TimeMax)))
+        return UserQuestion.ask(enQuestion.DELETE_WITHOUT_CALLS) ? enCutResult.DELETE_FILE : enCutResult.CANCELLED;
+      if (!checkReportWritable(_analysis.ReportFile))
+        return enCutResult.CANCELLED;
+      string wavSubDir = getWavSubDir(prj);
+      prepareUndo(wavSubDir, true);
+      saveWavBackup(_wf.WavName, wavSubDir);
+      saveAnalysisBackup(_wf.WavName, wavSubDir);
+      bool callsRemoved = removeSection(TimeMin, TimeMax);
+      saveChanges(prj);
+      return callsRemoved ? enCutResult.CALLS_REMOVED : enCutResult.DONE;
+    }
+
+    /// <summary>
+    /// check if the displayed recording is part of the project. Single files can be opened independently
+    /// </summary>
+    private bool belongsTo(Project? prj)
+    {
+      return (prj != null) && (_wf.WavName != "") &&
+             Path.GetFullPath(prj.getFullFilePath(Path.GetFileName(_wf.WavName))).Equals(
+             Path.GetFullPath(_wf.WavName), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool isInside(AnalysisCall call, double tMin, double tMax)
+    {
+      double tStart = call.getDouble(Cols.START_TIME);
+      return (tMin <= tStart) && (tStart + call.getDouble(Cols.DURATION) / 1000 <= tMax);
+    }
+
+    /// <summary>
+    /// save the changed recording, the original file is kept as backup
+    /// </summary>
+    /// <param name="prj">opened project or query, null for single files</param>
+    public void saveChanges(PrjBase? prj)
+    {
+      string wavSubDir = getWavSubDir(prj);
+      prepareUndo(wavSubDir, false);
+      _wf.Audio.saveAs(_wf.WavName, wavSubDir);
+    }
+
+    private void clearUndo()
+    {
+      _undoWav = null;
+      _undoRows = null;
+      _undoReport = "";
+      _undoBackups.Clear();
+    }
+
+    /// <summary>
+    /// store the current state if there are no changes yet
+    /// </summary>
+    private void prepareUndo(string wavSubDir, bool withAnalysis)
+    {
+      string backup = Path.Combine(getDestPathForOriginal(_wf.WavName, wavSubDir), Path.GetFileName(_wf.WavName));
+      if (_undoWav == null)
+      {
+        _undoWav = File.ReadAllBytes(_wf.WavName);
+        if (!File.Exists(backup))
+          _undoBackups.Add(backup);
+      }
+      if (withAnalysis && (_undoRows == null) && (_analysis.ReportFile != ""))
+      {
+        _undoRows = _analysis.copyReportRows();
+        _undoStartRow = _analysis.StartRow;
+        _undoReport = _analysis.ReportFile;
+        backup = Path.ChangeExtension(backup, AppParams.EXT_CSV);
+        if (!File.Exists(backup))
+          _undoBackups.Add(backup);
+      }
+    }
+
+    /// <summary>
+    /// check if the report can be saved. It can't if it is opened in another program
+    /// </summary>
+    private static bool checkReportWritable(string name)
+    {
+      if ((name == "") || !File.Exists(name))
+        return true;
+      try
+      {
+        using (new FileStream(name, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+          return true;
+      }
+      catch (Exception ex)
+      {
+        DebugLog.log($"report {name} can not be changed: {ex.Message}", enLogType.ERROR);
+        UserQuestion.showError(BatInspector.Properties.MyResources.msgReportNotSaved + "\n" + name);
+        return false;
+      }
+    }
+
+    /// <summary>
+    /// restore recording and report as they were when the recording was opened in the zoom view
+    /// </summary>
+    /// <param name="prj">opened project or query</param>
+    /// <param name="callsChanged">true: calls in the report were changed, it has to be read again</param>
+    /// <returns>false: there is nothing to restore or it is not possible</returns>
+    public bool undoChanges(PrjBase? prj, out bool callsChanged)
+    {
+      callsChanged = false;
+      if (_undoWav == null)
+        return false;
+      if ((_undoRows != null) && !checkReportWritable(_undoReport))
+        return false;
+
+      string wavName = _wf.WavName;
+      File.WriteAllBytes(wavName, _undoWav);
+      _wf.Audio.readWav(wavName);
+      string pngName = Path.ChangeExtension(wavName, AppParams.EXT_IMG);
+      if (File.Exists(pngName))
+        File.Delete(pngName);
+
+      if (_undoRows != null)
+      {
+        // another project may have been opened in the meantime
+        if (_undoReport.Equals(prj?.Analysis?.ReportFile, StringComparison.OrdinalIgnoreCase))
+          callsChanged = prj!.Analysis.replaceCalls(_analysis.Name, _undoStartRow, _undoRows);
+        else
+        {
+          Csv csv = new Csv();
+          if (csv.read(_undoReport, ";", true) == 0)
+            BatInspector.Analysis.replaceCalls(csv, _analysis.Name, _undoStartRow, _undoRows);
+        }
+      }
+      // backups of the unchanged files are not needed any more
+      foreach (string f in _undoBackups)
+        File.Delete(f);
+      clearUndo();
+      return true;
+    }
+
+    private bool canEditRange(PrjBase? prj)
+    {
+      if (!IsRangeSelected)
+        return false;
+      if (prj == null)
+      {
+        DebugLog.log("neither project nor query is open, recording is not changed", enLogType.ERROR);
+        return false;
+      }
+      return true;
+    }
+
+    private string getWavSubDir(PrjBase? prj)
+    {
+      return (prj is Project p) ? p.WavSubDir : AppParams.DIR_WAVS;
+    }
+
+    /// <summary>
+    /// proposal for the name of a file containing the selected call
+    /// </summary>
+    /// <returns>file name without path, empty if no call is selected</returns>
+    public string getCallFileName()
+    {
+      if ((SelectedCallIdx < 0) || (SelectedCallIdx >= _analysis.Calls.Count))
+        return "";
+      string retVal = Path.GetFileNameWithoutExtension(_wf.WavName) + $"_Call_{SelectedCallIdx + 1}";
+      string spec = _analysis.Calls[SelectedCallIdx].getString(Cols.SPECIES_MAN);
+      if (spec.IndexOf('?') < 0)
+        retVal += "_" + spec;
+      return retVal + AppParams.EXT_WAV;
+    }
+
+    /// <summary>
+    /// save the displayed part of the recording
+    /// </summary>
+    public void saveDisplayedPart(string fileName)
+    {
+      WavFile wav = new WavFile();
+      int iStart = (int)(_rulerDataT.Min * _wf.SamplingRate);
+      int iEnd = (int)(_rulerDataT.Max * _wf.SamplingRate);
+      wav.createFile(1, _wf.SamplingRate, iStart, iEnd, _wf.Audio.Samples);
+      if (_wf.Audio.Guano != null)
+        wav.addGuanoMetaData(_wf.Audio.Guano, _rulerDataT.Min, _rulerDataT.Max - _rulerDataT.Min);
+      wav.saveFileAs(fileName);
+    }
+
     public void applyBandpass(double fMin, double fMax)
     {
       _wf.Audio.FftForward();
@@ -270,11 +499,13 @@ namespace BatInspector
     public bool applyMicCorrection()
     {
       bool retVal = false;
-      if ((App.Model.Prj != null) && (App.Model.Prj.MicFreqResponse != null))
+      if (App.Model.Prj?.CanCorrectMic == true)
       {        
-        _wf.Audio.applyFreqResponse(App.Model.Prj.MicFreqResponse, 0.7);
+        _wf.Audio.applyFreqResponse(App.Model.Prj.MicFreqResponse!, Project.MIC_SOFTENING);
         retVal = true;
       }
+      else
+        DebugLog.log("no mic correction: frequency response is unknown or the recordings of the project are already corrected", enLogType.WARNING);
       return retVal;
     }
 
@@ -288,48 +519,43 @@ namespace BatInspector
     public bool removeSection(double tMin, double tMax)
     {
       bool retVal = false;
+      if (tMin > tMax)
+        (tMin, tMax) = (tMax, tMin);
+      tMin = Math.Max(tMin, 0);
+      tMax = Math.Min(tMax, _wf.Duration);
+      double len = tMax - tMin;
+      if (len <= 0)
+        return false;
+
       _wf.Audio.removeSection(tMin, tMax);
-      _rulerDataT.limits(0, _wf.Duration);
       if((tMin >= _rulerDataT.Min) && (tMax <= _rulerDataT.Max))
-        _rulerDataT.setRange(_rulerDataT.Min, _rulerDataT.Max - tMax + tMin);
-      int callNr = 0;
-      while(callNr < _analysis.Calls.Count)
+        _rulerDataT.setRange(_rulerDataT.Min, _rulerDataT.Max - len);
+      _rulerDataT.limits(0, _wf.Duration);
+
+      // from last to first, because calls may be removed
+      for (int i = _analysis.Calls.Count - 1; i >= 0; i--)
       {
-        bool inc = true;
-        double tStart = _analysis.Calls[callNr].getDouble(Cols.START_TIME);
-        double duration = _analysis.Calls[callNr].getDouble(Cols.DURATION);
-        if ((tMin < tStart) && (tMax > (tStart + duration / 1000)))
+        AnalysisCall call = _analysis.Calls[i];
+        double tStart = call.getDouble(Cols.START_TIME);
+        double tEnd = tStart + call.getDouble(Cols.DURATION) / 1000;
+        if (isInside(call, tMin, tMax))
         {
-          _analysis.removeCall(callNr);     
-          tStart = _analysis.Calls[callNr].getDouble(Cols.START_TIME);
-          duration = _analysis.Calls[callNr].getDouble(Cols.DURATION);
+          _analysis.removeCall(i);
           retVal = true;
-          inc = false;
         }
-        if (Utils.overLap(tMin, tMax, tStart, tStart + duration/1000))
+        else if (Utils.overLap(tMin, tMax, tStart, tEnd))
         {
+          // only a part of the call is cut out
+          double removed = Math.Min(tEnd, tMax) - Math.Max(tStart, tMin);
+          call.setDouble(Cols.DURATION, (tEnd - tStart - removed) * 1000);
           if (tMin < tStart)
-          {
-            _analysis.Calls[callNr].setDouble(Cols.DURATION, (tStart - tMax) * 1000 + duration);
-            _analysis.Calls[callNr].setDouble(Cols.START_TIME, tMin);
-          }
-          else
-          {
-            _analysis.Calls[callNr].setDouble(Cols.START_TIME, tStart - tMax + tMin);
-            _analysis.Calls[callNr].setDouble(Cols.DURATION, (tMin - tStart) * 1000);
-          }
+            call.setDouble(Cols.START_TIME, tMin);
         }
-        else
-        {
-          if(tMax < tStart)
-            _analysis.Calls[callNr].setDouble(Cols.START_TIME, tStart - tMax + tMin);
-        }
-        if(inc)
-          callNr++;
+        else if (tMax <= tStart)
+          call.setDouble(Cols.START_TIME, tStart - len);
       }
       if(retVal)
       {
-
         for (int i = 0; i < _analysis.Calls.Count; i++)
           _analysis.Calls[i].setInt(Cols.NR, i + 1);
       }
@@ -343,67 +569,76 @@ namespace BatInspector
       _wf.Audio.normalize();
     }
 
-    public void reduceNoise()
+    /// <summary>
+    /// reduce noise with an external tool. The result is saved and displayed when the tool has finished
+    /// </summary>
+    /// <param name="prj">opened project or query, null for single files</param>
+    public void reduceNoise(PrjBase? prj)
     {
  /*     _wf.Audio.FftForward();
       _wf.Audio.reduceNoise(-15);
       _wf.Audio.FftBackward();
 */
+      if (_modelState.State == enAppState.TOOL_RUNNING)
+        return;
+      Waterfall wf = _wf;
       try
       {
         _modelState.State = enAppState.TOOL_RUNNING;
         _modelState.Msg = BatInspector.Properties.MyResources.ZoomViewMsgNoiseReduction;       
-        _wf.Audio.saveAs(_tmp1Wav, "");
+        if (File.Exists(_tmp2Wav))
+          File.Delete(_tmp2Wav);
+        wf.Audio.saveAs(_tmp1Wav, false);
         string exe = Path.Combine(_wrkDir,AppParams.CMD_REDUCE_NOISE);
         string args = _tmp1Wav + " " + _tmp2Wav;
-        _proc.launchCommandLineApp(exe, null, _wrkDir, false, args, false, false, onExitNoiseReduction);
+        int ret = _proc.launchCommandLineApp(exe, null, _wrkDir, false, args, false, false, (s, e) => finishNoiseReduction(wf, prj));
+        if (ret != 0)
+          finishNoiseReduction(wf, prj);
       }
       catch (Exception ex)
       {
         DebugLog.log("error noise reduction: " + ex.ToString(), enLogType.ERROR);
-        onExitNoiseReduction(null, null);
+        finishNoiseReduction(wf, prj);
       }
     }
 
-    
-
-
-
-    private void onExitNoiseReduction(object? sender, EventArgs? e)
+    /// <param name="wf">recording that was displayed when the tool was started</param>
+    internal void finishNoiseReduction(Waterfall wf, PrjBase? prj)
     {
-      _wf.Audio.readWav(_tmp2Wav, true);
+      try
+      {
+        if (wf != _wf)
+          DebugLog.log($"noise reduction of {wf.WavName} discarded, another recording was opened", enLogType.WARNING);
+        else if (File.Exists(_tmp2Wav) && (wf.Audio.readWav(_tmp2Wav, true) == 0))
+          saveChanges(prj);
+        else
+          DebugLog.log($"noise reduction of {wf.WavName} failed, recording is not changed", enLogType.ERROR);
+        if (File.Exists(_tmp1Wav))
+          File.Delete(_tmp1Wav);
+        if (File.Exists(_tmp2Wav))
+          File.Delete(_tmp2Wav);
+      }
+      catch (Exception ex)
+      {
+        DebugLog.log("error noise reduction: " + ex.ToString(), enLogType.ERROR);
+      }
       _modelState.State = enAppState.IDLE;
-      if (File.Exists(_tmp1Wav))
-        File.Delete(_tmp1Wav);
-      if (File.Exists(_tmp2Wav))
-        File.Delete(_tmp2Wav);
       RefreshZoomImg = true;
     }
 
-
-    public bool undoChanges()
-    {
-      bool update = _wf.Audio.undo();
-      update |= _analysis.undo();
-      return update;
-    }
-
-   
-
     public static string getDestPathForOriginal(string wavName, string wavSubDir)
     {
-      string retVal;
       string? srcPath = Path.GetDirectoryName(wavName);
       if (srcPath == null)
       {
         srcPath = "";
         DebugLog.log("could not get source path for file: " + wavName, enLogType.ERROR);
       }
-      if (wavSubDir != "")
-        retVal = srcPath.Replace(wavSubDir, AppParams.DIR_ORIG);
-      else
-        retVal = Path.Combine(srcPath, AppParams.DIR_ORIG);
-      return retVal;
+      // only the last directory of the path counts. Single files may be located anywhere
+      string prjPath = Path.GetDirectoryName(srcPath) ?? "";
+      if ((wavSubDir != "") && Path.GetFileName(srcPath).Equals(wavSubDir, StringComparison.OrdinalIgnoreCase))
+        return Path.Combine(prjPath, AppParams.DIR_ORIG);
+      return Path.Combine(srcPath, AppParams.DIR_ORIG);
     }
 
     public static void saveWavBackup(string wavName, string wavSubDir)
@@ -424,47 +659,6 @@ namespace BatInspector
       string dstFile = Path.Combine(dstPath, Path.GetFileNameWithoutExtension(wavName)) + AppParams.EXT_CSV;
       if (!File.Exists(dstFile))
         _analysis.saveAs(dstFile);
-    }
-
-
-    public static void saveWavBackup(string wavName)
-    {
-      string dstPath = "";
-      string? srcPath = Path.GetDirectoryName(wavName);
-      if (srcPath == null)
-      {
-        srcPath = "";
-        DebugLog.log("could not get source path for file: " + wavName, enLogType.ERROR);
-      }
-      if (srcPath.IndexOf(AppParams.DIR_WAVS) >= 0)
-        dstPath = srcPath.Replace(AppParams.DIR_WAVS, AppParams.DIR_ORIG);
-      else
-        dstPath = Path.Combine(srcPath, AppParams.DIR_ORIG);
-      if (!Directory.Exists(dstPath))
-        Directory.CreateDirectory(dstPath);
-      string dstFile = Path.Combine(dstPath, Path.GetFileName(wavName));
-      if (!File.Exists(dstFile))
-        File.Copy(wavName, dstFile);
-    }
-
-    public void saveAnalysisBackup(string wavName)
-    {
-      string dstPath = "";
-      string? srcPath = Path.GetDirectoryName(wavName);
-      if (srcPath != null)
-      {
-        if (srcPath.IndexOf(AppParams.DIR_WAVS) >= 0)
-          dstPath = srcPath.Replace(AppParams.DIR_WAVS, AppParams.DIR_ORIG);
-        else
-          dstPath = Path.Combine(srcPath, AppParams.DIR_ORIG);
-        if (!Directory.Exists(dstPath))
-          Directory.CreateDirectory(dstPath);
-        string dstFile = Path.Combine(dstPath, Path.GetFileNameWithoutExtension(wavName)) + AppParams.EXT_CSV;
-        if (!File.Exists(dstFile))
-          _analysis.saveAs(dstFile);
-      }
-      else
-        DebugLog.log("could not save analysis backup for file: " + wavName, enLogType.ERROR);
     }
 
     public int export(string dstDir, bool incPng, bool incXml, uint timeStretch, string prefix, bool incAxes)

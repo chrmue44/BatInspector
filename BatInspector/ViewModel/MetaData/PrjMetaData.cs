@@ -109,6 +109,34 @@ namespace BatInspector
       }
     }
 
+    /// <summary>
+    /// replace the positions of an existing project depending on the settings in the info struct
+    /// </summary>
+    /// <param name="wavDir">full path of the directory containing the recordings</param>
+    /// <param name="metaData">location of the meta data of the project</param>
+    public static void overwriteLocations(PrjInfo info, string wavDir, enMetaData metaData)
+    {
+      // info files are needed to assign the positions, if there are none create them temporarily
+      List<string> tempFiles = new List<string>();
+      if (metaData == enMetaData.GUANO)
+      {
+        foreach (string wavName in Directory.GetFiles(wavDir, "*" + AppParams.EXT_WAV))
+        {
+          string xmlName = Path.ChangeExtension(wavName, AppParams.EXT_INFO);
+          if (!File.Exists(xmlName))
+          {
+            ElekonInfoFile.write(xmlName, retrieveMetaData(wavName, enMetaData.GUANO));
+            tempFiles.Add(xmlName);
+          }
+        }
+      }
+      replaceLocations(info, wavDir, Stopwatch.StartNew());
+      if (metaData == enMetaData.GUANO)
+        copyLocationsToGuano(wavDir);
+      foreach (string f in tempFiles)
+        File.Delete(f);
+    }
+
     public static BatRecord retrieveMetaData(Project prj, string wavName)
     {
       string fullWavName = Path.Combine(prj.PrjDir, prj.WavSubDir, wavName);

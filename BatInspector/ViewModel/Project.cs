@@ -142,6 +142,8 @@ namespace BatInspector
   {
     private string _prjFileName = "";
     private string _wavSubDir = "";
+    public const double MIC_SOFTENING = 0.7;   // the frequency response of the microphone is not fully compensated
+
     private bool _ok;
     private string _selectedDir = "";
     private BatExplorerProjectFile? _batExplorerPrj;
@@ -714,7 +716,7 @@ namespace BatInspector
     }
 
 
-    private static string[] findSoundFiles(PrjInfo info, out string extension)
+    internal static string[] findSoundFiles(PrjInfo info, out string extension)
     {
       extension = "*.wav";
       string[] retVal = getSelectedFiles(info, extension);
@@ -953,6 +955,7 @@ namespace BatInspector
           prj.CreatedBy = info.Creator;
           prj._batExplorerPrj!.Microphone.FrequencyResponse = prjSrc.MicFreqResponse;
           prj._batExplorerPrj!.Microphone.Id = prjSrc.MicId;
+          prj._batExplorerPrj!.MicCorrected = prjSrc._batExplorerPrj!.MicCorrected;
           //  prj._batExplorerPrj.MetaData = info.MetaData == enMetaData.GUANO ? "Guano" : "Xml";
           prj._batExplorerPrj!.ProjectType = prjSrc._batExplorerPrj!.ProjectType;
           prj._batExplorerPrj!.MetaData = prjSrc._batExplorerPrj!.MetaData;
@@ -965,7 +968,15 @@ namespace BatInspector
             prj.SelectDefaultModel();
           prj.writePrjFile();
 
-          splitFiles(Path.Combine(info.DstDir, info.Name, info.WavSubDir), info);
+          // before splitting, because the time of a recording is needed to find its position
+          if (info.OverwriteLocation)
+            PrjMetaData.overwriteLocations(info, wavDir, prj.MetaData);
+          splitFiles(wavDir, info);
+          if (info.CorrectMic)
+          {
+            prj.initPrjRecordsFromWavFiles();   // some recordings may have been split
+            prj.applyMicCorrection(MIC_SOFTENING);
+          }
           retVal = true;
         }
       }
@@ -1639,10 +1650,18 @@ namespace BatInspector
       _reloadInGui = true;
     }
 
+    /// <summary> frequency response is known and was not compensated yet </summary>
+    public bool CanCorrectMic { get { return (MicFreqResponse?.Length > 0) && (_batExplorerPrj?.MicCorrected == false); } }
+
     public void applyMicCorrection(double softening)
     {
       if (_batExplorerPrj == null)
         return;
+      if (!(MicFreqResponse?.Length > 0))
+      {
+        DebugLog.log("mic correction not possible, frequency response of the microphone is unknown", enLogType.ERROR);
+        return;
+      }
       if (_batExplorerPrj.MicCorrected == false)
       {
         DebugLog.log("applying mic correction...", enLogType.INFO);
@@ -1652,6 +1671,7 @@ namespace BatInspector
           applyMicCorrection(path, softening);
         }
         _batExplorerPrj.MicCorrected = true;
+        _changed = true;
         writePrjFile();
       }
       else
@@ -1664,7 +1684,11 @@ namespace BatInspector
       try
       {
         SoundEdit result = new SoundEdit();
-        result.readWav(wavFile);
+        if (result.readWav(wavFile) != 0)
+        {
+          DebugLog.log($"mic correction: could not read {wavFile}", enLogType.ERROR);
+          return;
+        }
         result.applyFreqResponse(_batExplorerPrj!.Microphone.FrequencyResponse, softening);
         result.saveAs(wavFile, WavSubDir);
       }

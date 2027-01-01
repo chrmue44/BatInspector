@@ -472,6 +472,53 @@ namespace BatInspector
       _proc.launchCommandLineApp(exe, null, "", false, args, true, false);
     }
 
+    /// <summary>
+    /// cut out the selected part of the recording in the zoom view and update the project
+    /// </summary>
+    public enCutResult cutOut()
+    {
+      PrjBase? prj = CurrentlyOpen;
+      string name = _zoom.Analysis.Name;
+      enCutResult retVal = _zoom.cutOut(prj);
+      if (retVal == enCutResult.DELETE_FILE)
+      {
+        _zoom.Waterfall.stop();
+        deleteFiles(new List<string> { prj?.findRecord(name)?.File ?? name });
+      }
+      else if (retVal == enCutResult.CALLS_REMOVED)
+      {
+        reloadReport(prj, name);
+      }
+      return retVal;
+    }
+
+    /// <summary>
+    /// undo all changes since the recording was opened in the zoom view
+    /// </summary>
+    /// <param name="callsChanged">true: list of calls has changed</param>
+    /// <returns>false: there is nothing to restore</returns>
+    public bool undoZoomChanges(out bool callsChanged)
+    {
+      PrjBase? prj = CurrentlyOpen;
+      bool retVal = _zoom.undoChanges(prj, out callsChanged);
+      if (callsChanged)
+        reloadReport(prj, _zoom.Analysis.Name);
+      return retVal;
+    }
+
+    /// <summary>
+    /// read the changed report. Afterwards zoom view and list of recordings have to use the new data,
+    /// otherwise further changes would be lost
+    /// </summary>
+    private void reloadReport(PrjBase? prj, string wavName)
+    {
+      updateReport();
+      AnalysisFile? file = prj?.Analysis.find(wavName);
+      if (file != null)
+        _zoom.Analysis = file;
+      UpdateUi = true;
+    }
+
     public void deleteFiles(List<string> files)
     {
       DebugLog.log("start deleting files", enLogType.INFO);

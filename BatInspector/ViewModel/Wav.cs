@@ -282,7 +282,8 @@ namespace BatInspector
       int bufferOffset = 0;
       for (int index = idxStart; index < idxEnd; index++)
       {
-        WaveData[bufferOffset] = (short)(leftBuffer[index] * 32767.0);
+        // limit the value, otherwise a loud positive signal would become negative
+        WaveData[bufferOffset] = (short)Math.Clamp(leftBuffer[index] * 32767.0, short.MinValue, short.MaxValue);
         bufferOffset++;
       }
       ChunkSize = (UInt32)WaveData.Length * 2;
@@ -297,7 +298,8 @@ namespace BatInspector
       int bufferOffset = 0;
       for (int index = idxStart; index < idxEnd; index++)
       {
-        WaveData[bufferOffset] = (short)(leftBuffer[index] * 32767.0);
+        // limit the value, otherwise a loud positive signal would become negative
+        WaveData[bufferOffset] = (short)Math.Clamp(leftBuffer[index] * 32767.0, short.MinValue, short.MaxValue);
         bufferOffset++;
       }
       ChunkSize = (UInt32)WaveData.Length * 2;
@@ -700,6 +702,19 @@ namespace BatInspector
     public void addGuanoMetaData(WavFile wav, double offset, double duration)
     {
       addGuanoMetaData(wav);
+      _guano!.adjustToPart(offset, duration);
+    }
+
+    public void addGuanoMetaData(Guano guano)
+    {
+      if (_guano == null)
+        _guano = new Guano();
+      _guano.copyMetaData(guano);
+    }
+
+    public void addGuanoMetaData(Guano guano, double offset, double duration)
+    {
+      addGuanoMetaData(guano);
       _guano!.adjustToPart(offset, duration);
     }
 
